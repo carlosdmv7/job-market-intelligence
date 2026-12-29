@@ -272,7 +272,7 @@ and market trends accumulate one snapshot per day.
 | Contracts (Pydantic v2, `content_hash`, `SCHEMA_VERSION`) | Production-grade: versioned, hash-stable, 100% typed |
 | IND sponsor cross-reference | Production-grade: deterministic, tested, auditable by KvK |
 | dbt medallion (dedup grain, quality tests) | Production-grade: 53 data tests incl. grain, invariant and liveness tests |
-| Ingestion breadth | Demo: 6 operational sources (3 remote boards + JobTech SE + Adzuna NL/DE/ES + 251 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
+| Ingestion breadth | Demo: 5 public sources (3 remote boards + JobTech SE + 251 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
 | Ingestion **depth** | Uneven, measured, and surfaced in the app: Adzuna returns a ~500-character teaser per posting, JobTech the full ~4,000-character ad. The same classifier extracts ~1.0 technologies from the former and ~7.9 from the latter, so 91% of Swedish roles are stack-matchable against 30–39% of Dutch, German and Spanish ones. A source limitation, not a market fact — Market Detail says so per country rather than letting the charts imply otherwise |
 | LLM enrichment | Working, with one known regression (see [Measuring the LLM](#measuring-the-llm-not-just-using-it)). The Gemini free tier caps it at ~200 postings/day, which keeps up: 96% of open data roles read on 29 December 2026. 58% yield a tech stack, and that ceiling is source depth, not quota |
 | Orchestration | Production-shaped: a Prefect Cloud deployment with its schedule, parameters and run history, served for one pass by an hourly GitHub Actions job — the free tier has no hybrid work pools, so the compute is borrowed |
