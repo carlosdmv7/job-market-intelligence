@@ -7,8 +7,8 @@ An end-to-end **data-engineering + analytics-engineering + LLM** project that
 answers one question every morning: **which open data roles in the EU are asking
 for my stack?**
 
-It ingests postings from five free job APIs — plus, for Ireland, which no open
-board covers, 33 employers' own career sites — has an LLM read each one for the
+It ingests postings from five free job APIs and from 252 employers' own job
+boards, has an LLM read each one for the
 technologies it names, its seniority and its working language, models the result
 dimensionally with dbt, and serves it through a seven-page Streamlit app — with
 stack-overlap CV scoring, a guard-railed natural-language **"Ask the Data"**
@@ -184,17 +184,16 @@ IND sponsor register ──scraper──► dbt seed         raw.raw_job_enrichm
 | `remoteok` | Remote-first boards | none |
 | `jobtech` | Sweden (Platsbanken, public employment service) | none |
 | `adzuna` | Per-country local corpora — NL, DE, ES | free key |
-| `ats` | Ireland — 33 employers' own Greenhouse and Ashby boards | none |
+| `ats` | 252 employers' own job boards, with roles in NL, ES, SE, IE and DE | none |
 
-**Ireland is a list of employers, not a market.** Adzuna has no Irish site
-(`/jobs/ie` is a 404), the EU's EURES search API is undocumented and gone, and
-IrishJobs, Jobs.ie and Indeed offer no API. Greenhouse and Ashby publish their
-customers' boards as open JSON, so [`ats.py`](scrapers/jmi_scrapers/ats.py)
-reads 33 employers with an Irish office — picked for having one, not for having
-data roles open the day the list was drawn. That makes Irish roles real and
-applicable, and their mix what those companies ask for rather than what Ireland
-does: they appear in every list, and are left out of the charts that compare
-markets or read a trend.
+**Employers' boards are a sample of employers, not a market.** Companies publish
+their open roles as JSON, XML or RSS through the system they hire with.
+[`ats.py`](scrapers/jmi_scrapers/ats.py) reads 252 of them on nine systems, always
+in full, from a list kept as a
+[dbt seed](dbt/jmi/seeds/employer_boards.csv). That gives the whole advert and
+the employer's own link, and a role that disappears really was taken down. It
+does not give a country's size, so countries are compared by shares, never by
+totals ([ADR 0013](docs/adr/0013-employers-boards-are-the-main-source.md)).
 
 A sixth scraper, `honeypot`, is registered but **not verified** — its API is
 unconfirmed, it is not in `DEFAULT_SOURCES`, and the daily pipeline does not
@@ -273,7 +272,7 @@ and market trends accumulate one snapshot per day.
 | Contracts (Pydantic v2, `content_hash`, `SCHEMA_VERSION`) | Production-grade: versioned, hash-stable, 100% typed |
 | IND sponsor cross-reference | Production-grade: deterministic, tested, auditable by KvK |
 | dbt medallion (dedup grain, quality tests) | Production-grade: 53 data tests incl. grain, invariant and liveness tests |
-| Ingestion breadth | Demo: 6 operational sources (3 remote boards + JobTech SE + Adzuna NL/DE/ES + employers' own boards for IE) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
+| Ingestion breadth | Demo: 6 operational sources (3 remote boards + JobTech SE + Adzuna NL/DE/ES + 252 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
 | Ingestion **depth** | Uneven, measured, and surfaced in the app: Adzuna returns a ~500-character teaser per posting, JobTech the full ~4,000-character ad. The same classifier extracts ~1.0 technologies from the former and ~7.9 from the latter, so 91% of Swedish roles are stack-matchable against 30–39% of Dutch, German and Spanish ones. A source limitation, not a market fact — Market Detail says so per country rather than letting the charts imply otherwise |
 | LLM enrichment | Working; the Gemini free tier caps throughput at ~200 postings/day and the backlog is now cleared — **100% of open data roles read**. 47% yield a tech stack, and that ceiling is source depth, not quota |
 | Orchestration | Production-shaped: a Prefect Cloud deployment with its schedule, parameters and run history, served for one pass by an hourly GitHub Actions job — the free tier has no hybrid work pools, so the compute is borrowed |
@@ -292,7 +291,7 @@ and market trends accumulate one snapshot per day.
 | [dbt/jmi](dbt/jmi) | Medallion project: staging → int dedup → `FT_`/`DT_` marts + seed |
 | [app](app) | Streamlit app (7 pages, top-nav) + text-to-SQL agent + the committed demo sample |
 | [evals](evals) | Golden-set eval harness (sampler, replay, metrics); scores English-sufficiency, and visa on request |
-| [docs](docs) | Architecture + 12 ADRs |
+| [docs](docs) | Architecture + 13 ADRs |
 
 ## Quickstart
 
@@ -368,6 +367,7 @@ all offline, no warehouse or LLM needed.
 10. [Cross-check against a deterministic signal instead of hand labels](docs/adr/0010-cross-check-instead-of-hand-labels.md)
 11. [Market Detail absorbs the visa page](docs/adr/0011-market-detail-absorbs-the-visa-page.md)
 12. [The SQL guard is a parser, and the connection does not trust it](docs/adr/0012-the-sql-guard-is-a-parser.md)
+13. [Employers' own job boards are the main source](docs/adr/0013-employers-boards-are-the-main-source.md)
 
 ## Measuring the LLM, not just using it
 

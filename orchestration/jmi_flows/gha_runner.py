@@ -65,7 +65,7 @@ async def serve_once() -> int:
         paused=False,  # re-registering un-pauses: the schedule lives in code
         tags=["job-market-intelligence"],
         description=(
-            "Ingest every source (Adzuna NL/DE/ES, JobTech SE, Irish employers' ATS "
+            "Ingest every source (Adzuna NL/DE/ES, JobTech SE, employers' own job "
             "boards, three remote boards), read new postings with the LLM, rebuild the "
             "marts with dbt, and record the run in meta.pipeline_run. Served from an "
             "hourly GitHub Actions job: a run shows as Late until that job picks it up."

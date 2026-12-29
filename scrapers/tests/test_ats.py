@@ -1,4 +1,4 @@
-"""Irish roles from employers' Greenhouse and Ashby boards."""
+"""Data roles from employers' own job boards."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import pytest
 
 from jmi_core.schema import JobSource
 from jmi_core.settings import Settings
-from jmi_scrapers.ats import AtsScraper, Employer, is_irish_location
+from jmi_scrapers.ats import AtsScraper, Employer, load_employers, pick_site
 
 GREENHOUSE = Employer("greenhouse", "intercom", "Intercom")
 ASHBY = Employer("ashby", "wayflyer", "Wayflyer")
@@ -44,29 +44,58 @@ def _ashby(**overrides) -> dict:
     return {**record, **overrides}
 
 
+class FakeHttp:
+    """Answers by URL. A key is a fragment of the URL, and all params are kept."""
+
+    def __init__(self, answers: dict) -> None:
+        self.answers = answers
+        self.calls: list[tuple[str, dict]] = []
+
+    def _answer(self, url, params):
+        self.calls.append((url, params or {}))
+        for fragment in sorted(self.answers, key=len, reverse=True):
+            if fragment in url:
+                answer = self.answers[fragment]
+                return answer(params or {}) if callable(answer) else answer
+        raise RuntimeError(f"404 for {url}")  # an employer that left its ATS
+
+    def get_json(self, url, *, params=None, headers=None):
+        return self._answer(url, params)
+
+    def get_text(self, url, *, params=None, headers=None):
+        return self._answer(url, params)
+
+
+def _scrape(answers: dict, *employers: Employer, limit: int = 100):
+    http = FakeHttp(answers)
+    scraper = AtsScraper(Settings(), employers=employers, http=http)
+    return list(scraper.scrape(limit)), http
+
+
 @pytest.mark.parametrize(
-    ("locations", "irish"),
+    ("sites", "expected"),
     [
-        (("Dublin, Ireland",), True),
-        (("Remote (IE)",), True),
-        (("Cork",), True),
-        (("London; Dublin",), True),  # the role can be held from Ireland
-        (("Belfast, Northern Ireland",), False),  # the UK
-        (("Belfast; Dublin",), True),
-        (("Dublin, OH",), False),
-        (("Dublin, California",), False),
-        (("Remote - EMEA",), False),
-        (("Amsterdam", None, "Dublin"), True),  # any of several fields
-        ((None,), False),
+        (["Dublin, Ireland"], ("Dublin, Ireland", "IE")),
+        (["London; Dublin"], ("Dublin", "IE")),  # the role can be held from Ireland
+        (["Belfast; Dublin"], ("Dublin", "IE")),
+        (["Belfast, Northern Ireland"], None),  # the UK
+        (["Dublin, OH"], None),
+        (["Dublin, California"], None),
+        ([None, "Amsterdam (HQ)"], ("Amsterdam (HQ)", "NL")),
+        (["Boadilla del Monte, Madrid"], ("Boadilla del Monte, Madrid", "ES")),
+        (["Remote - EMEA"], ("Remote - EMEA", None)),  # open to every market we follow
+        (["Remote - EMEA", "Stockholm"], ("Stockholm", "SE")),  # a country says more
+        (["Paris, Europe"], None),
+        (["Remote"], None),  # from where, it does not say
+        ([], None),
     ],
 )
-def test_is_irish_location(locations, irish):
-    assert is_irish_location(*locations) is irish
+def test_pick_site(sites, expected):
+    assert pick_site(sites) == expected
 
 
-def test_greenhouse_parse():
-    p = AtsScraper(Settings())._parse(GREENHOUSE, _greenhouse())
-    assert p is not None
+def test_greenhouse():
+    [p], _ = _scrape({"/intercom/": {"jobs": [_greenhouse()]}}, GREENHOUSE)
     assert p.source is JobSource.ATS
     assert p.source_job_id == "greenhouse:intercom:8211426"
     assert p.country_code == "IE"
@@ -76,77 +105,196 @@ def test_greenhouse_parse():
     assert "content" not in p.raw_payload  # stored once, as description_raw
 
 
-def test_ashby_parse():
-    p = AtsScraper(Settings())._parse(ASHBY, _ashby())
-    assert p is not None
+def test_greenhouse_judges_the_listings_own_site_not_the_jobs_offices():
+    jobs = [
+        _greenhouse(id=1, location={"name": "Lisbon, Portugal"}),  # also open in Dublin
+        _greenhouse(id=2, location=None),
+    ]
+    kept, _ = _scrape({"/intercom/": {"jobs": jobs}}, GREENHOUSE)
+    assert [p.source_job_id for p in kept] == ["greenhouse:intercom:2"]
+
+
+def test_ashby():
+    [p], _ = _scrape({"/wayflyer": {"jobs": [_ashby()]}}, ASHBY)
     assert p.source_job_id == "ashby:wayflyer:ee8e3e34"
-    assert p.country_code == "IE"
+    assert (p.country_code, p.location_raw) == ("IE", "Dublin, Ireland")
     assert p.company_name == "Wayflyer"
     assert p.apply_url.endswith("/application")
     assert p.salary_raw == "€70K - €90K"
     assert p.employment_type_raw == "FullTime"
 
 
-def test_greenhouse_judges_the_postings_own_site_not_the_jobs_offices():
-    # The Lisbon copy of a job that is also open in Dublin.
-    lisbon = _greenhouse(location={"name": "Lisbon, Portugal"})
-    assert AtsScraper(Settings())._parse(GREENHOUSE, lisbon) is None
-    no_location = _greenhouse(location=None)
-    assert AtsScraper(Settings())._parse(GREENHOUSE, no_location) is not None
-
-
 def test_ashby_reads_secondary_locations():
-    record = _ashby(location="London", address={}, secondaryLocations=[{"location": "Dublin"}])
-    assert AtsScraper(Settings())._parse(ASHBY, record) is not None
+    job = _ashby(location="London", address={}, secondaryLocations=[{"location": "Dublin"}])
+    [p], _ = _scrape({"/wayflyer": {"jobs": [job]}}, ASHBY)
+    assert p.location_raw == "Dublin"
+
+
+def test_lever():
+    job = {
+        "id": "a1",
+        "text": "Data Engineer",
+        "hostedUrl": "https://jobs.lever.co/tinybird/a1",
+        "categories": {"location": "Madrid", "commitment": "Full-time"},
+        "description": "<p>Intro</p>",
+        "lists": [{"text": "Requirements", "content": "<li>SQL</li>"}],
+        "workplaceType": "remote",
+        "createdAt": 1766000000000,
+        "salaryRange": {"min": 50000, "max": 60000, "currency": "EUR", "interval": "per-year"},
+    }
+    [p], http = _scrape({"/postings/tinybird": [job]}, Employer("lever_eu", "tinybird", "Tinybird"))
+    assert http.calls[0][0].startswith("https://api.eu.lever.co/")
+    assert p.description_raw == "<p>Intro</p>\n<h3>Requirements</h3><li>SQL</li>"
+    assert p.is_remote_raw is True
+    assert p.posted_at.year == 2025
+    assert p.salary_raw == "EUR 50000-60000 per-year"
+    assert "lists" not in p.raw_payload
+
+
+def test_recruitee():
+    offer = {
+        "id": 7,
+        "title": "Data Analyst",
+        "careers_url": "https://funda.recruitee.com/o/data-analyst",
+        "city": "Amsterdam",
+        "country": "Netherlands",
+        "description": "<p>We</p>",
+        "requirements": "<p>dbt</p>",
+        "published_at": "2026-12-01 10:00:00 UTC",
+        "salary": {"min": None, "max": None},
+    }
+    [p], _ = _scrape(
+        {"funda.recruitee.com": {"offers": [offer]}}, Employer("recruitee", "funda", "Funda")
+    )
+    assert (p.location_raw, p.country_code) == ("Amsterdam, Netherlands", "NL")
+    assert p.description_raw == "<p>We</p>\n<p>dbt</p>"
+    assert p.salary_raw is None
+    assert p.posted_at.day == 1
+
+
+def test_workable():
+    job = {
+        "shortcode": "X1",
+        "title": "BI Developer",
+        "url": "https://apply.workable.com/j/X1",
+        "city": "Barcelona",
+        "country": "Spain",
+        "description": "<p>Power BI</p>",
+        "published_on": "2026-12-01",
+    }
+    data = {"name": "Treatwell", "jobs": [job]}
+    [p], _ = _scrape({"/accounts/treatwell": data}, Employer("workable", "treatwell", "x"))
+    assert (p.company_name, p.country_code) == ("Treatwell", "ES")
+
+
+def test_smartrecruiters_asks_per_country_and_reads_the_text_of_kept_roles_only():
+    def listing(params):
+        if params["country"] != "nl":
+            return {"totalFound": 0, "content": []}
+        jobs = [
+            {"id": "1", "name": "Data Engineer", "location": {"city": "Utrecht", "country": "nl"}},
+            {"id": "2", "name": "Plumber", "location": {"city": "Utrecht", "country": "nl"}},
+        ]
+        # Two pages of one job each.
+        return {"totalFound": 2, "content": [jobs[params["offset"] // 100]]}
+
+    detail = {"jobAd": {"sections": {"q": {"title": "You", "text": "<p>SQL</p>"}, "v": {}}}}
+    [p], http = _scrape(
+        {"/veolia/postings": listing, "/veolia/postings/1": detail},
+        Employer("smartrecruiters", "veolia", "Veolia"),
+    )
+    assert p.location_raw == "Utrecht, Netherlands"
+    assert p.description_raw == "<h3>You</h3><p>SQL</p>"
+    assert not [url for url, _ in http.calls if url.endswith("/2")]
+
+
+def test_personio_fills_a_missing_text_from_the_english_feed():
+    def feed(params):
+        text = (
+            "<jobDescriptions><jobDescription><name>Tasks</name>"
+            "<value><![CDATA[<p>dbt</p>]]></value></jobDescription></jobDescriptions>"
+        )
+        return (
+            "<?xml version='1.0'?><workzag-jobs><position><id>9</id><office>Utrecht</office>"
+            "<name>Data Architect</name><createdAt>2026-10-02T09:00:00+00:00</createdAt>"
+            f"{text if params.get('language') == 'en' else ''}</position></workzag-jobs>"
+        )
+
+    [p], _ = _scrape({"macaw.jobs.personio.de": feed}, Employer("personio", "macaw", "Macaw"))
+    assert p.description_raw == "<h3>Tasks</h3><p>dbt</p>"
+    assert p.source_url == "https://macaw.jobs.personio.de/job/9"
+
+
+def test_teamtailor():
+    feed = """<rss xmlns:tt="https://teamtailor.com/locations"><channel><item>
+      <title>Data Engineer</title><description>&lt;p&gt;SQL&lt;/p&gt;</description>
+      <pubDate>Mon, 21 Dec 2026 10:00:00 +0100</pubDate><link>https://x/jobs/1</link>
+      <guid>abc</guid><remoteStatus>hybrid</remoteStatus>
+      <tt:locations><tt:location><tt:name>HQ</tt:name><tt:city>Stockholm</tt:city>
+      <tt:country>Sweden</tt:country></tt:location></tt:locations></item></channel></rss>"""
+    [p], _ = _scrape({"essiq.teamtailor.com": feed}, Employer("teamtailor", "essiq", "Essiq"))
+    assert (p.location_raw, p.country_code) == ("HQ, Stockholm, Sweden", "SE")
+    assert p.is_remote_raw is False
+    assert p.posted_at.hour == 9  # UTC
+
+
+def test_a_feed_with_a_document_type_is_refused():
+    bomb = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><rss>&a;</rss>'
+    ok = {"/wayflyer": {"jobs": []}, "/intercom/": {"jobs": []}}
+    kept, _ = _scrape(
+        {**ok, "bad.teamtailor.com": bomb}, Employer("teamtailor", "bad", "Bad"), ASHBY, GREENHOUSE
+    )
+    assert kept == []
 
 
 @pytest.mark.parametrize(
     ("employer", "record"),
     [
         (GREENHOUSE, _greenhouse(title="Account Executive, Enterprise (German)")),
-        (GREENHOUSE, _greenhouse(location={"name": "Amsterdam"}, offices=[])),
+        (GREENHOUSE, _greenhouse(location={"name": "New York"}, offices=[])),
         (GREENHOUSE, _greenhouse(absolute_url=None)),
         (ASHBY, _ashby(title="Business Development Representative")),
-        (ASHBY, _ashby(location="Berlin", address={})),
+        (ASHBY, _ashby(location="Lisbon", address={})),
     ],
 )
-def test_off_role_non_irish_and_incomplete_postings_are_dropped(employer, record):
-    assert AtsScraper(Settings())._parse(employer, record) is None
+def test_off_role_out_of_market_and_incomplete_jobs_are_dropped(employer, record):
+    kept, _ = _scrape({f"/{employer.board}": {"jobs": [record]}}, employer)
+    assert kept == []
 
 
-class _FakeHttp:
-    def __init__(self, boards: dict[str, dict]) -> None:
-        self.boards = boards
-
-    def get_json(self, url, *, params=None, headers=None):
-        for board, payload in self.boards.items():
-            if f"/{board}/" in url or url.endswith(f"/{board}"):
-                return payload
-        raise RuntimeError(f"404 for {url}")  # a company that left the ATS
-
-
-def test_scrape_survives_a_missing_board_and_respects_limit():
+def test_scrape_survives_a_missing_board_and_respects_the_limit():
     gone = Employer("greenhouse", "left-greenhouse", "Gone")
-    scraper = AtsScraper(Settings(), employers=(gone, GREENHOUSE, ASHBY))
-    scraper._http = _FakeHttp(
-        {
-            "intercom": {"jobs": [_greenhouse(id=i) for i in range(1, 4)]},
-            "wayflyer": {"jobs": [_ashby()]},
-        }
-    )
-    assert len(list(scraper.scrape(10))) == 4  # the missing board is skipped
-    assert len(list(scraper.scrape(2))) == 2
+    answers = {
+        "/intercom/": {"jobs": [_greenhouse(id=i) for i in range(1, 4)]},
+        "/wayflyer": {"jobs": [_ashby()]},
+    }
+    assert len(_scrape(answers, gone, GREENHOUSE, ASHBY)[0]) == 4
+    assert len(_scrape(answers, gone, GREENHOUSE, ASHBY, limit=2)[0]) == 2
 
 
-def test_scrape_keeps_one_copy_of_a_job_posted_per_site():
-    scraper = AtsScraper(Settings(), employers=(GREENHOUSE,))
+def test_most_boards_failing_is_an_error_not_a_quiet_day():
+    with pytest.raises(RuntimeError, match="2 of 3 boards"):
+        _scrape(
+            {"/wayflyer": {"jobs": []}},
+            Employer("greenhouse", "a", "A"),
+            Employer("lever", "b", "B"),
+            ASHBY,
+        )
+
+
+def test_one_copy_is_kept_of_a_job_listed_once_per_site():
     copies = [
         _greenhouse(id=1, internal_job_id=77, location={"name": "Ireland"}),
         _greenhouse(id=2, internal_job_id=77, location={"name": "Cork, Ireland; Dublin, Ireland"}),
         _greenhouse(id=3, internal_job_id=78),
     ]
-    scraper._http = _FakeHttp({"intercom": {"jobs": copies}})
-    assert [p.source_job_id for p in scraper.scrape(10)] == [
-        "greenhouse:intercom:1",
-        "greenhouse:intercom:3",
-    ]
+    kept, _ = _scrape({"/intercom/": {"jobs": copies}}, GREENHOUSE)
+    assert [p.source_job_id for p in kept] == ["greenhouse:intercom:1", "greenhouse:intercom:3"]
+
+
+def test_every_board_in_the_seed_has_a_reader_and_a_name():
+    employers = load_employers()
+    readers = AtsScraper(Settings())._readers
+    assert len({(e.ats, e.board.lower()) for e in employers}) == len(employers) > 200
+    assert {e.ats for e in employers} <= set(readers)
+    assert all(e.name.strip() for e in employers)

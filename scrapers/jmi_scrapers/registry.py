@@ -1,8 +1,8 @@
 """Scraper registry: name → scraper class.
 
 Default 0€ set: remotive, arbeitnow, remoteok (free, no key). ``jobtech`` is
-also keyless (Sweden's public employment service), and so is ``ats`` (Irish
-roles from employers' own Greenhouse/Ashby boards). ``adzuna`` needs a free key;
+also keyless (Sweden's public employment service), and so is ``ats``
+(employers' own job boards). ``adzuna`` needs a free key;
 ``honeypot`` is kept as a hook (confirm its API). Scrapfly-based sources
 (LinkedIn/Indeed) are an improvement-section addition.
 """
@@ -34,7 +34,7 @@ SCRAPERS: dict[str, type[BaseScraper]] = {
     "remoteok": RemoteOkScraper,
     "adzuna": AdzunaScraper,  # needs ADZUNA_APP_ID / ADZUNA_APP_KEY
     "jobtech": JobTechScraper,  # Sweden (Platsbanken) — free, no key
-    "ats": AtsScraper,  # Ireland, from employers' Greenhouse/Ashby boards — no key
+    "ats": AtsScraper,  # employers' own job boards, in full — no key
     "honeypot": HoneypotScraper,  # confirm API before relying on it
 }
 

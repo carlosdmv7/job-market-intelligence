@@ -1,0 +1,33 @@
+version: 2
+
+seeds:
+  - name: places
+    description: Country, region and city names, used to read a country out of a location text.
+    columns:
+      - name: place
+        data_tests: [not_null, unique]
+      - name: country_code
+        data_tests: [not_null]
+      - name: kind
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [country, region, city]
+
+  - name: employer_boards
+    description: >
+      The employers' job boards read every day (ADR 0013). `jmi_scrapers.ats`
+      reads this same file, so a board is added or removed here and nowhere else.
+    columns:
+      - name: ats
+        description: The applicant-tracking system the board is on.
+        data_tests: [not_null]
+      - name: board
+        description: The employer's name in the board's public address.
+        data_tests: [not_null]
+      - name: company
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ats, board]

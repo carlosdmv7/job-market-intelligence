@@ -127,7 +127,7 @@ SWEEP_CAP = get_settings().scrape_max_postings
 st.caption(
     f"**These are sampled, not total, volumes.** Spain, Germany and the "
     f"Netherlands are each read up to {SWEEP_CAP} postings a day, so their counts "
-    "mostly show that ceiling; Sweden stays under it. Ireland is about 30 "
+    "mostly show that ceiling; Sweden stays under it. Ireland is a list of "
     "employers' own career sites, so its count is theirs, not the country's, and it "
     "is left out of the stack and trend comparisons below. Compare the "
     "*Written in English* share, which holds whatever the sample size."

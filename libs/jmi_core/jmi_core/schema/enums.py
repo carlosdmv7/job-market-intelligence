@@ -24,8 +24,8 @@ class JobSource(StrEnum):
     # Sweden's public employment service (Platsbanken) — free, no key.
     JOBTECH = "jobtech"
 
-    # Ireland: employers' own Greenhouse/Ashby boards — free, no key. A sample
-    # of employers, not the market (see jmi_scrapers.ats).
+    # Employers' own job boards (Greenhouse, Ashby, Teamtailor...): free, no key.
+    # A sample of employers, not the market (see jmi_scrapers.ats).
     ATS = "ats"
 
     # Scrapfly-era / API sources (improvement hooks, not in the default path).
