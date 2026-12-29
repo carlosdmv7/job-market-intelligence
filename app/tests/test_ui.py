@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pandas as pd
-from streamlit_app.ui import add_salary_eur, flag, market_label
+from streamlit_app.ui import COMPARED_MARKETS, add_salary_eur, flag, market_label
 
 
 def test_flag_is_derived_from_any_valid_iso_code():
@@ -20,6 +20,11 @@ def test_market_label_names_the_known_markets_and_flags_the_rest():
     assert market_label("PT") == "🇵🇹 PT"
     assert market_label(None) == "🌍 Remote or not stated"
     assert market_label(pd.NA) == "🌍 Remote or not stated"
+
+
+def test_only_the_covered_markets_are_compared():
+    """A country with two roles must not get a column next to Germany."""
+    assert COMPARED_MARKETS == "'NL', 'SE', 'DE', 'ES'"
 
 
 def test_bare_numbers_are_euros_when_the_posting_is_from_the_euro_area():

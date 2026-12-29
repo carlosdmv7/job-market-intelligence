@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     import pandas as pd
 
 __all__ = [
+    "COMPARED_MARKETS",
     "IRELAND_NOTE",
     "MARKETS",
     "SPONSORSHIP_SQL",
@@ -109,6 +110,11 @@ MARKETS = {
     "ES": "🇪🇸 Spain",
     "IE": "🇮🇪 Ireland",
 }
+
+#: SQL list of the markets that can be set side by side. A country that only turns
+#: up in a board's location text has a handful of roles, and one ad would read as
+#: a market. Ireland is left out for the reason in ``market_wide``.
+COMPARED_MARKETS = ", ".join(f"'{code}'" for code in MARKETS if code != "IE")
 
 #: Countries that reach the app only through a board's location text.
 _OTHER_COUNTRIES = {
