@@ -19,6 +19,9 @@ VISA = {"status": "unclear", "confidence": 0.5}
         (["en"], False, True),
         (["NL", "en"], True, False),
         (["sv"], True, False),
+        (["en-GB"], False, True),
+        (["en", " "], False, True),
+        ([""], None, None),
         ([], None, None),  # an empty answer is no answer
         (None, None, None),
     ],
@@ -34,6 +37,21 @@ def test_a_skill_in_both_lists_is_required():
     )
     assert c.nice_to_have_skills == ["Airflow"]
     assert c.technologies == ["sql", "dbt", "airflow"]
+
+
+def test_a_null_list_is_an_empty_one():
+    """One null used to reject the whole batch, and a request of the daily twenty."""
+    c = LLMJobClassification.model_validate(
+        {"visa": VISA, "required_skills": ["SQL"], "nice_to_have_skills": None}
+    )
+    assert c.nice_to_have_skills == []
+
+
+def test_the_new_answer_wins_over_the_older_fields():
+    c = LLMJobClassification(
+        visa=VISA, required_languages=None, requires_local_language=True, english_sufficient=True
+    )
+    assert (c.requires_local_language, c.english_sufficient) == (None, None)
 
 
 def test_an_answer_to_an_older_prompt_is_left_as_it_was():

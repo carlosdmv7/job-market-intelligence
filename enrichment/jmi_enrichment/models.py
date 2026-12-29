@@ -11,7 +11,7 @@ warehouse, and the marts all speak the same vocabulary.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from jmi_core.schema import (
     EmploymentType,
@@ -63,21 +63,38 @@ class LLMJobClassification(BaseModel):
     working_languages: list[str] | None = None
     english_sufficient: bool | None = None
 
+    @field_validator("required_skills", "nice_to_have_skills", mode="before")
+    @classmethod
+    def _null_is_none(cls, value: object) -> object:
+        """A null list is an empty one. Rejecting it would cost all ten postings."""
+        return [] if value is None else value
+
+    @field_validator("required_languages")
+    @classmethod
+    def _plain_codes(cls, value: list[str] | None) -> list[str] | None:
+        """British English ("en-GB") is English, and a blank is not a language."""
+        codes = [x.strip().lower().replace("_", "-").split("-")[0] for x in value or []]
+        return list(dict.fromkeys(c for c in codes if c)) or None
+
     @model_validator(mode="after")
     def _derive(self) -> LLMJobClassification:
         # The stronger claim wins when the model puts a skill in both lists.
         required = {s.strip().lower() for s in self.required_skills}
-        self.nice_to_have_skills = [
-            s for s in self.nice_to_have_skills if s.strip().lower() not in required
-        ]
-        if self.required_skills or self.nice_to_have_skills:
+        if self.nice_to_have_skills:
+            self.nice_to_have_skills = [
+                s for s in self.nice_to_have_skills if s.strip().lower() not in required
+            ]
+        # A field that was answered, even with nothing, decides what follows from
+        # it, whatever the model also wrote in the older fields.
+        if self.model_fields_set & {"required_skills", "nice_to_have_skills"}:
             named = [s.strip().lower() for s in self.required_skills + self.nice_to_have_skills]
             self.technologies = list(dict.fromkeys(s for s in named if s))
-        if self.required_languages:
-            self.required_languages = [x.strip().lower() for x in self.required_languages]
-            self.working_languages = self.required_languages
-            self.requires_local_language = any(x != "en" for x in self.required_languages)
-            self.english_sufficient = not self.requires_local_language
+        if "required_languages" in self.model_fields_set:
+            codes = self.required_languages
+            local = any(x != "en" for x in codes) if codes else None
+            self.working_languages = codes
+            self.requires_local_language = local
+            self.english_sufficient = None if local is None else not local
         return self
 
 

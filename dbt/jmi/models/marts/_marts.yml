@@ -192,7 +192,7 @@ unit_tests:
           - {content_hash: h4, advert_text: "Stack aaaaaaaaa,bbbbbbbbb,ccccccccc,ddddddddd,eeeeeeeee,fffffffff,ggggggggg,hhhhhhhhh,iiiiiiiii,python,jjjjjjjjj,kkkkkkkkk,lllllllll,mmmmmmmmm,nnnnnnnnn,ooooooooo,ppppppppp,qqqqqqqqq,rrrrrrrrr end", words: " Stack python end ", words_lower: " stack python end "}
       - input: ref('stg_job_enrichment')
         rows:
-          - {content_hash: h1, technologies: ["Go (Golang)", "Python 3", "snowflake"], required_skills: ["Go (Golang)", "Python 3"], nice_to_have_skills: ["C++", "Snowflake"]}
+          - {content_hash: h1, technologies: ["Go programming", "Python 3", "snowflake"], required_skills: ["Go (Golang)", "Python 3"], nice_to_have_skills: ["C++", "Snowflake"]}
           - {content_hash: h2, technologies: ["go-to-market"]}
       - input: ref('skill_aliases')
         rows:

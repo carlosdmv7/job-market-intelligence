@@ -130,7 +130,7 @@ select
         when n.need_rank = 1 then 'required'
         when n.need_rank = 2 then 'nice to have'
         when e.required_skills is not null
-            and w.quote_from < {{ var('advert_chars_read') }} then 'mentioned'
+            and w.found_at + length(w.found) <= {{ var('advert_chars_read') }} then 'mentioned'
     end as need
 from windowed w
 left join need_by_model n
