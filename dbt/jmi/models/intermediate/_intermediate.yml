@@ -14,7 +14,30 @@ models:
       - name: cluster_size
         description: How many source postings collapsed into this canonical row.
 
+  - name: int_job_texts
+    description: Title and text of each data role, without markup. One row per content_hash.
+    columns:
+      - name: content_hash
+        data_tests: [not_null, unique]
+      - name: advert_text
+        data_tests: [not_null]
+
 unit_tests:
+  - name: an_advert_loses_its_markup_and_nothing_else
+    model: int_job_texts
+    given:
+      - input: ref('stg_job_postings')
+        rows:
+          - {content_hash: a, title: Data Engineer, description_raw: "<ul><li>dbt</li><li>R&amp;D</li></ul>&amp;nbsp;now"}
+          - {content_hash: b, title: Data Engineer, description_raw: "&lt;p class=&quot;x&quot;&gt;SQL&lt;/p&gt; in < 200 ms"}
+      - input: ref('int_job_postings_deduplicated')
+        rows:
+          - {content_hash: a, title: Data Engineer}
+          - {content_hash: b, title: Data Engineer}
+    expect:
+      rows:
+        - {content_hash: a, advert_text: "Data Engineer. dbt R&D now"}
+        - {content_hash: b, advert_text: "Data Engineer. SQL in < 200 ms"}
   - name: a_reposted_job_is_still_open
     description: >
       The first copy of a job left its board a month ago; a second copy is up

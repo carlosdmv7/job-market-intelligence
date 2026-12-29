@@ -1,0 +1,247 @@
+skill_key,skill,category
+python,Python,language
+sql,SQL,language
+r,R,language
+scala,Scala,language
+java,Java,language
+javascript,JavaScript,language
+typescript,TypeScript,language
+go,Go,language
+rust,Rust,language
+cpp,C++,language
+csharp,C#,language
+c,C,language
+dotnet,.NET,language
+kotlin,Kotlin,language
+php,PHP,language
+bash,Bash,language
+powershell,PowerShell,language
+matlab,MATLAB,language
+julia,Julia,language
+sas,SAS,language
+spss,SPSS,language
+dax,DAX,language
+abap,ABAP,language
+ruby,Ruby,language
+swift,Swift,language
+vba,VBA,language
+snowflake,Snowflake,warehouse
+bigquery,BigQuery,warehouse
+databricks,Databricks,warehouse
+redshift,Redshift,warehouse
+microsoft-fabric,Microsoft Fabric,warehouse
+azure-synapse,Azure Synapse,warehouse
+clickhouse,ClickHouse,warehouse
+duckdb,DuckDB,warehouse
+amazon-emr,Amazon EMR,warehouse
+hbase,HBase,warehouse
+teradata,Teradata,warehouse
+delta-lake,Delta Lake,warehouse
+apache-iceberg,Apache Iceberg,warehouse
+trino,Trino,warehouse
+dremio,Dremio,warehouse
+hive,Hive,warehouse
+hadoop,Hadoop,warehouse
+cloudera,Cloudera,warehouse
+unity-catalog,Unity Catalog,warehouse
+athena,Athena,warehouse
+sap-bw,SAP BW,warehouse
+sap-hana,SAP HANA,warehouse
+sap-datasphere,SAP Datasphere,warehouse
+postgresql,PostgreSQL,database
+mysql,MySQL,database
+sql-server,SQL Server,database
+oracle,Oracle,database
+mongodb,MongoDB,database
+redis,Redis,database
+elasticsearch,Elasticsearch,database
+cassandra,Cassandra,database
+dynamodb,DynamoDB,database
+neo4j,Neo4j,database
+nosql,NoSQL,database
+vector-databases,Vector databases,database
+dbt,dbt,transformation
+sqlmesh,SQLMesh,transformation
+dlt,dlt,transformation
+dataform,Dataform,transformation
+apache-spark,Apache Spark,transformation
+pandas,Pandas,transformation
+polars,Polars,transformation
+numpy,NumPy,transformation
+fivetran,Fivetran,transformation
+airbyte,Airbyte,transformation
+ssis,SSIS,transformation
+informatica,Informatica,transformation
+talend,Talend,transformation
+matillion,Matillion,transformation
+alteryx,Alteryx,transformation
+dataiku,Dataiku,transformation
+data-vault,Data Vault,transformation
+apache-beam,Apache Beam,transformation
+dataflow,Dataflow,transformation
+airflow,Airflow,orchestration
+dagster,Dagster,orchestration
+prefect,Prefect,orchestration
+azure-data-factory,Azure Data Factory,orchestration
+aws-glue,AWS Glue,orchestration
+aws-step-functions,AWS Step Functions,orchestration
+argo-workflows,Argo Workflows,orchestration
+kestra,Kestra,orchestration
+kafka,Kafka,streaming
+flink,Flink,streaming
+kinesis,Kinesis,streaming
+pub-sub,Pub/Sub,streaming
+rabbitmq,RabbitMQ,streaming
+confluent,Confluent,streaming
+debezium,Debezium,streaming
+aws,AWS,cloud
+azure,Azure,cloud
+google-cloud,Google Cloud,cloud
+amazon-s3,Amazon S3,cloud
+aws-lambda,AWS Lambda,cloud
+entra-id,Entra ID,cloud
+power-bi,Power BI,bi
+tableau,Tableau,bi
+looker,Looker,bi
+looker-studio,Looker Studio,bi
+qlik,Qlik,bi
+domo,Domo,bi
+redash,Redash,bi
+sap-businessobjects,SAP BusinessObjects,bi
+metabase,Metabase,bi
+superset,Superset,bi
+grafana,Grafana,bi
+quicksight,QuickSight,bi
+sap-analytics-cloud,SAP Analytics Cloud,bi
+ssrs,SSRS,bi
+ssas,SSAS,bi
+power-query,Power Query,bi
+excel,Excel,bi
+google-sheets,Google Sheets,bi
+streamlit,Streamlit,bi
+plotly,Plotly,bi
+matplotlib,Matplotlib,bi
+microstrategy,MicroStrategy,bi
+amplitude,Amplitude,bi
+mixpanel,Mixpanel,bi
+google-analytics,Google Analytics,bi
+google-tag-manager,Google Tag Manager,bi
+pytorch,PyTorch,machine learning
+tensorflow,TensorFlow,machine learning
+keras,Keras,machine learning
+scikit-learn,scikit-learn,machine learning
+catboost,CatBoost,machine learning
+xgboost,XGBoost,machine learning
+lightgbm,LightGBM,machine learning
+jax,JAX,machine learning
+scipy,SciPy,machine learning
+opencv,OpenCV,machine learning
+hugging-face,Hugging Face,machine learning
+mlflow,MLflow,machine learning
+kubeflow,Kubeflow,machine learning
+sagemaker,SageMaker,machine learning
+vertex-ai,Vertex AI,machine learning
+azure-machine-learning,Azure Machine Learning,machine learning
+weights-biases,Weights & Biases,machine learning
+dvc,DVC,machine learning
+ray,Ray,machine learning
+cuda,CUDA,machine learning
+onnx,ONNX,machine learning
+jupyter,Jupyter,machine learning
+langchain,LangChain,ai engineering
+langgraph,LangGraph,ai engineering
+llamaindex,LlamaIndex,ai engineering
+crewai,CrewAI,ai engineering
+langsmith,LangSmith,ai engineering
+langfuse,Langfuse,ai engineering
+openai-api,OpenAI API,ai engineering
+azure-openai,Azure OpenAI,ai engineering
+azure-ai-foundry,Azure AI Foundry,ai engineering
+anthropic-claude,Anthropic Claude,ai engineering
+google-gemini,Google Gemini,ai engineering
+amazon-bedrock,Amazon Bedrock,ai engineering
+snowflake-cortex,Snowflake Cortex,ai engineering
+mcp,MCP,ai engineering
+vllm,vLLM,ai engineering
+n8n,n8n,ai engineering
+rag,RAG,ai engineering
+docker,Docker,platform
+kubernetes,Kubernetes,platform
+openshift,OpenShift,platform
+podman,Podman,platform
+helm,Helm,platform
+terraform,Terraform,platform
+bicep,Bicep,platform
+cloudformation,CloudFormation,platform
+ansible,Ansible,platform
+pulumi,Pulumi,platform
+git,Git,platform
+github,GitHub,platform
+github-actions,GitHub Actions,platform
+gitlab,GitLab,platform
+azure-devops,Azure DevOps,platform
+jenkins,Jenkins,platform
+argo-cd,Argo CD,platform
+ci-cd,CI/CD,platform
+infrastructure-as-code,Infrastructure as code,platform
+prometheus,Prometheus,platform
+splunk,Splunk,platform
+datadog,Datadog,platform
+opentelemetry,OpenTelemetry,platform
+linux,Linux,platform
+fastapi,FastAPI,platform
+flask,Flask,platform
+django,Django,platform
+react,React,platform
+angular,Angular,platform
+vue,Vue,platform
+next-js,Next.js,platform
+node-js,Node.js,platform
+spring-boot,Spring Boot,platform
+rest-apis,REST APIs,platform
+graphql,GraphQL,platform
+salesforce,Salesforce,business
+hubspot,HubSpot,business
+sap,SAP,business
+dynamics-365,Dynamics 365,business
+workday,Workday,business
+jira,Jira,business
+confluence,Confluence,business
+power-automate,Power Automate,business
+power-platform,Power Platform,business
+power-apps,Power Apps,business
+zapier,Zapier,business
+google-ads,Google Ads,business
+datahub,DataHub,business
+celonis,Celonis,business
+sharepoint,SharePoint,business
+collibra,Collibra,business
+microsoft-purview,Microsoft Purview,business
+llms,LLMs,practice
+ai-agents,AI agents,practice
+prompt-engineering,Prompt engineering,practice
+machine-learning,Machine learning,practice
+deep-learning,Deep learning,practice
+generative-ai,Generative AI,practice
+nlp,NLP,practice
+computer-vision,Computer vision,practice
+reinforcement-learning,Reinforcement learning,practice
+mlops,MLOps,practice
+llmops,LLMOps,practice
+devops,DevOps,practice
+dataops,DataOps,practice
+etl-elt,ETL / ELT,practice
+data-modeling,Data modeling,practice
+data-warehousing,Data warehousing,practice
+data-lakehouse,Data lakehouse,practice
+data-lake,Data lake,practice
+data-mesh,Data mesh,practice
+data-governance,Data governance,practice
+data-quality,Data quality,practice
+data-visualization,Data visualization,practice
+statistics,Statistics,practice
+forecasting,Forecasting,practice
+a-b-testing,A/B testing,practice
+causal-inference,Causal inference,practice
+agile,Agile,practice
+gdpr,GDPR,practice
