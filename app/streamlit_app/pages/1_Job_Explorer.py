@@ -123,10 +123,7 @@ english_only = g3.toggle(
 # rather than a filter on every search.
 enriched_only = g4.toggle(
     "Stack read only",
-    help=(
-        "Has at least one technology extracted. Truncated sources (Adzuna, "
-        "~500 characters per ad) often name none — see Market Detail."
-    ),
+    help=("Has at least one technology extracted. Some adverts name none."),
 )
 
 clauses: list[str] = []

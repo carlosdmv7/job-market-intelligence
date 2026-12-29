@@ -3,11 +3,8 @@
 Market Trends compares the five markets against each other. This page goes the
 other way: pick one and get everything about it, including the part most job
 boards never admit — **how much of that market is actually legible**. The
-answer differs enormously by country, and not for any reason about the country:
-each market is fed by one source, and the sources publish wildly different
-amounts of text. Adzuna (ES/DE/NL) truncates a posting to ~500 characters,
-JobTech (SE) publishes ~4,000, so the same classifier extracts about one
-technology from an Adzuna posting and about eight from a JobTech one.
+answer differs by country because the sources behind each one publish different
+amounts of text.
 
 That is why the stack lists here carry a warning against cross-market
 comparison, and why "roles we can stack-match" is a headline metric rather than
@@ -191,14 +188,8 @@ if not legibility.empty:
         },
     )
     st.caption(
-        "**The second column explains the fourth KPI, and neither is about the "
-        "country.** Each market here is fed by a single board, and the boards "
-        "publish very different amounts of text: Adzuna (ES · DE · NL) returns a "
-        "~500-character teaser, JobTech (SE) returns the full ad at ~4,000, and "
-        "Ireland's employer boards the full ad too. The "
-        "same classifier reading both finds under one technology per Adzuna "
-        "posting and around eight per JobTech one. Nothing is missing from the "
-        "pipeline — the text was never there to read."
+        "**The text column explains the fourth KPI.** The less an advert says, the "
+        "less there is to match a skill against."
     )
 
 st.divider()
@@ -293,8 +284,8 @@ if picked == "NL":
     rates = run_df(
         """
         select
-            case when country_code = 'NL' then 'NL local corpus (Adzuna)'
-                 else 'Other / remote boards' end        as corpus,
+            case when country_code = 'NL' then 'Companies hiring in NL'
+                 else 'Companies hiring elsewhere' end   as corpus,
             count(distinct company_name)                 as companies,
             count(distinct company_name)
                 filter (where is_recognised_sponsor)     as sponsors

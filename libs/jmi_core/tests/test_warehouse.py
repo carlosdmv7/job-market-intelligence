@@ -78,6 +78,12 @@ def test_append_only_snapshots(wh):
     assert rows[0]["content_hash"] == rows[1]["content_hash"]  # unchanged content => same hash
 
 
+def test_private_sources_do_not_spend_the_llm_quota(wh):
+    private = _posting("a").model_copy(update={"source": JobSource.ADZUNA})
+    wh.insert_postings([private, _posting("b")])
+    assert [p["source_job_id"] for p in wh.fetch_postings_needing_enrichment()] == ["b"]
+
+
 def test_fetch_postings_needing_enrichment_then_upsert(wh):
     p = _posting("a")
     wh.insert_postings([p])

@@ -22,6 +22,9 @@ models:
     marts:
       +materialized: table
       +schema: marts
+    leads:
+      +materialized: table
+      +schema: leads
 
 seeds:
   jmi:
@@ -37,3 +40,8 @@ vars:
   # normally re-seen every run; 7 days absorbs a flaky scrape without letting a
   # filled role linger as if it were open.
   active_window_days: 7
+
+  # Sources whose terms do not let us publish what we derive from their ads
+  # (ADR 0014). They never reach `marts`, which the public app reads; their open
+  # roles go to `leads`. Mirrors PRIVATE_SOURCES in jmi_core.
+  private_sources: ["adzuna"]

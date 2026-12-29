@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from jmi_core.schema.enrichment import JobEnrichment
 from jmi_core.schema.enums import (
+    PRIVATE_SOURCES,
     EmploymentType,
     JobSource,
     RemotePolicy,
@@ -15,6 +16,7 @@ from jmi_core.schema.raw import JobPosting, compute_content_hash
 from jmi_core.schema.values import Salary, VisaSponsorship
 
 __all__ = [
+    "PRIVATE_SOURCES",
     "EmploymentType",
     "JobEnrichment",
     "JobPosting",

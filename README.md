@@ -183,7 +183,7 @@ IND sponsor register ──scraper──► dbt seed         raw.raw_job_enrichm
 | `arbeitnow` | Remote-first boards, DE-leaning | none |
 | `remoteok` | Remote-first boards | none |
 | `jobtech` | Sweden (Platsbanken, public employment service) | none |
-| `adzuna` | Per-country local corpora — NL, DE, ES | free key |
+| `adzuna` | NL, DE, ES. **Private:** read for personal job search, never published ([ADR 0014](docs/adr/0014-some-sources-are-private.md)) | free key |
 | `ats` | 252 employers' own job boards, with roles in NL, ES, SE, IE and DE | none |
 
 **Employers' boards are a sample of employers, not a market.** Companies publish
@@ -291,7 +291,7 @@ and market trends accumulate one snapshot per day.
 | [dbt/jmi](dbt/jmi) | Medallion project: staging → int dedup → `FT_`/`DT_` marts + seed |
 | [app](app) | Streamlit app (7 pages, top-nav) + text-to-SQL agent + the committed demo sample |
 | [evals](evals) | Golden-set eval harness (sampler, replay, metrics); scores English-sufficiency, and visa on request |
-| [docs](docs) | Architecture + 13 ADRs |
+| [docs](docs) | Architecture + 14 ADRs |
 
 ## Quickstart
 
@@ -368,6 +368,7 @@ all offline, no warehouse or LLM needed.
 11. [Market Detail absorbs the visa page](docs/adr/0011-market-detail-absorbs-the-visa-page.md)
 12. [The SQL guard is a parser, and the connection does not trust it](docs/adr/0012-the-sql-guard-is-a-parser.md)
 13. [Employers' own job boards are the main source](docs/adr/0013-employers-boards-are-the-main-source.md)
+14. [Some sources are read but not published](docs/adr/0014-some-sources-are-private.md)
 
 ## Measuring the LLM, not just using it
 

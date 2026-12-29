@@ -26,6 +26,7 @@ with observations as (
         country_code,
         title
     from {{ ref('stg_job_postings') }}
+    where not {{ jmi_is_private_source('source') }}  -- ADR 0014
 ),
 
 lifespan as (

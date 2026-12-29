@@ -69,9 +69,8 @@ digraph pipeline {
   subgraph cluster_src {
     label="1 · Collect  (free APIs, daily)"; fontname="Helvetica"; fontsize=9;
     fontcolor="$ink_muted_2"; color="$border"; style="rounded";
-    adzuna [label="Adzuna\nNL · DE · ES"];
     jobtech [label="JobTech\nSE"];
-    ats [label="Employers' own boards\nIE · Greenhouse · Ashby"];
+    ats [label="Employers' own boards\nNL · ES · SE · IE · DE"];
     boards [label="Remote boards\nRemotive · Arbeitnow · RemoteOK"];
   }
 
@@ -96,7 +95,7 @@ digraph pipeline {
 
   app [label="This app", fillcolor="$surface_2", color="$rust_500"];
 
-  adzuna -> raw; jobtech -> raw; ats -> raw; boards -> raw;
+  jobtech -> raw; ats -> raw; boards -> raw;
   raw -> llm [label="  not yet read", fontsize=8, fontcolor="$ink_muted_2"];
   llm -> enr;
   raw -> staging; enr -> staging; ind -> staging;

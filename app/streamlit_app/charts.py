@@ -18,11 +18,8 @@ def heatmap_stack_mix(df: pd.DataFrame, markets: list[str]) -> alt.LayerChart:
 
     ``df`` has one row per (market, tech) with ``share`` in 0-1. Shares are
     *within* a market — each column sums to 100% across all its technologies —
-    because the markets are read at very different depths: Adzuna returns a
-    snippet of each posting and the LLM finds ~2 technologies in it, where
-    Sweden's JobTech feed carries the full text and ~7. Raw counts made the
-    all-markets stack ranking a ranking of Sweden. A column's mix compares
-    fairly whatever the depth.
+    because the markets are read to different extents, so raw counts would rank
+    whichever one we read the most of. A column's mix compares fairly.
     """
     order = df.groupby("tech")["share"].sum().sort_values(ascending=False).index.tolist()
     top = df["share"].max()

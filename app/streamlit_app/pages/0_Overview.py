@@ -8,9 +8,9 @@ worse than no count — it reads as a number you can act on and it isn't.
 
 The stack chart used to rank technologies by raw mentions across all markets.
 That ranking was Sweden's: JobTech carries each posting's full text, where the
-LLM finds ~7 technologies, and Adzuna returns a snippet, where it finds ~2 —
-so 75 of the 94 "python" mentions were Swedish. The heatmap compares each
-market's *mix* instead, which holds whatever the depth of the text behind it.
+LLM finds ~7 technologies, and the main source elsewhere returned a snippet.
+The heatmap compares each market's *mix* instead, which holds whatever the depth
+of the text behind it.
 """
 
 from __future__ import annotations
@@ -42,6 +42,9 @@ require_marts(
 )
 
 LIVE = "is_target_role and is_active"
+#: The markets the scrapers cover. Others only appear when a board happens to
+#: list them, which is too few roles to call a mix.
+MIX_MARKETS = ", ".join(f"'{c}'" for c in ui.MARKETS if c != "IE")
 
 totals = run_df(
     f"""
@@ -122,7 +125,7 @@ with mix_col:
         with mentions as (
             select country_code, unnest(technologies) as tech
             from marts.FT_JOB_POSTING
-            where {LIVE} and country_code is not null and {ui.market_wide()}
+            where {LIVE} and country_code in ({MIX_MARKETS})
         ),
         mix as (
             select country_code, tech, count(*) as mentions,
@@ -140,7 +143,7 @@ with mix_col:
         order = run_df(
             f"""
             select country_code, count(*) as n from marts.FT_JOB_POSTING
-            where {LIVE} and country_code is not null and {ui.market_wide()}
+            where {LIVE} and country_code in ({MIX_MARKETS})
             group by 1 order by n desc
             """
         )["country_code"].tolist()
@@ -154,11 +157,8 @@ with mix_col:
         altair_chart(heatmap_stack_mix(mix, [ui.market_label(c) for c in order]))
         st.caption(
             "Each column is one market's mix: of every technology its postings name, "
-            "the share that is this one. Markets are read at different depths — "
-            "Sweden's board gives full postings, the others a snippet — so the mix "
-            "compares fairly where raw counts would not. Remote roles are too few to "
-            "have a column, and Ireland — read from a list of employers, not its whole "
-            "market — is left out of the comparison."
+            "the share that is this one. The roles come from the boards and employers we "
+            "read, not from every company in the country. Ireland has too few to compare."
         )
     # Out of the comparison is not out of sight: Ireland gets its own line, and
     # the link opens Market Detail with it already picked.
