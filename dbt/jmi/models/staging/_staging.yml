@@ -69,6 +69,10 @@ unit_tests:
           - {location_raw: "Belfast, Northern Ireland"}
           - {location_raw: "Remote - EMEA"}
           - {location_raw: "Berlin; Munich; Remote"}
+          - {location_raw: "Toronto, CA"}
+          - {location_raw: "Dublin, Georgia"}
+          - {location_raw: "Unterschleißheim"}
+          - {location_raw: "Łódź"}
       - input: ref('places')
         rows:
           - {place: london, country_code: GB, kind: city}
@@ -83,6 +87,12 @@ unit_tests:
           - {place: france, country_code: FR, kind: country}
           - {place: nederland, country_code: NL, kind: country}
           - {place: berlin, country_code: DE, kind: city}
+          - {place: ca, country_code: US, kind: region}
+          - {place: toronto, country_code: CA, kind: city}
+          - {place: toronto ca, country_code: CA, kind: region}
+          - {place: dublin georgia, country_code: US, kind: region}
+          - {place: unterschleissheim, country_code: DE, kind: city}
+          - {place: lodz, country_code: PL, kind: city}
     expect:
       rows:
         - {location_raw: "London - The River Building HQ", country_code: GB, matched_place: london}
@@ -94,3 +104,7 @@ unit_tests:
         - {location_raw: "De Meern, Utrecht, Nederland", country_code: NL, matched_place: nederland}
         - {location_raw: "Belfast, Northern Ireland", country_code: GB, matched_place: northern ireland}
         - {location_raw: "Berlin; Munich; Remote", country_code: DE, matched_place: berlin}
+        - {location_raw: "Toronto, CA", country_code: CA, matched_place: toronto ca}
+        - {location_raw: "Dublin, Georgia", country_code: US, matched_place: dublin georgia}
+        - {location_raw: "Unterschleißheim", country_code: DE, matched_place: unterschleissheim}
+        - {location_raw: "Łódź", country_code: PL, matched_place: lodz}

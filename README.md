@@ -7,7 +7,7 @@ An end-to-end **data-engineering + analytics-engineering + LLM** project that
 answers one question every morning: **which open data roles in the EU are asking
 for my stack?**
 
-It ingests postings from five free job APIs and from 252 employers' own job
+It ingests postings from five free job APIs and from 251 employers' own job
 boards, has an LLM read each one for the
 technologies it names, its seniority and its working language, models the result
 dimensionally with dbt, and serves it through a seven-page Streamlit app — with
@@ -184,11 +184,11 @@ IND sponsor register ──scraper──► dbt seed         raw.raw_job_enrichm
 | `remoteok` | Remote-first boards | none |
 | `jobtech` | Sweden (Platsbanken, public employment service) | none |
 | `adzuna` | NL, DE, ES. **Private:** read for personal job search, never published ([ADR 0014](docs/adr/0014-some-sources-are-private.md)) | free key |
-| `ats` | 252 employers' own job boards, with roles in NL, ES, SE, IE and DE | none |
+| `ats` | 251 employers' own job boards, with roles in NL, ES, SE, IE and DE | none |
 
 **Employers' boards are a sample of employers, not a market.** Companies publish
 their open roles as JSON, XML or RSS through the system they hire with.
-[`ats.py`](scrapers/jmi_scrapers/ats.py) reads 252 of them on nine systems, always
+[`ats.py`](scrapers/jmi_scrapers/ats.py) reads 251 of them on nine systems, always
 in full, from a list kept as a
 [dbt seed](dbt/jmi/seeds/employer_boards.csv). That gives the whole advert and
 the employer's own link, and a role that disappears really was taken down. It
@@ -272,7 +272,7 @@ and market trends accumulate one snapshot per day.
 | Contracts (Pydantic v2, `content_hash`, `SCHEMA_VERSION`) | Production-grade: versioned, hash-stable, 100% typed |
 | IND sponsor cross-reference | Production-grade: deterministic, tested, auditable by KvK |
 | dbt medallion (dedup grain, quality tests) | Production-grade: 53 data tests incl. grain, invariant and liveness tests |
-| Ingestion breadth | Demo: 6 operational sources (3 remote boards + JobTech SE + Adzuna NL/DE/ES + 252 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
+| Ingestion breadth | Demo: 6 operational sources (3 remote boards + JobTech SE + Adzuna NL/DE/ES + 251 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
 | Ingestion **depth** | Uneven, measured, and surfaced in the app: Adzuna returns a ~500-character teaser per posting, JobTech the full ~4,000-character ad. The same classifier extracts ~1.0 technologies from the former and ~7.9 from the latter, so 91% of Swedish roles are stack-matchable against 30–39% of Dutch, German and Spanish ones. A source limitation, not a market fact — Market Detail says so per country rather than letting the charts imply otherwise |
 | LLM enrichment | Working; the Gemini free tier caps throughput at ~200 postings/day and the backlog is now cleared — **100% of open data roles read**. 47% yield a tech stack, and that ceiling is source depth, not quota |
 | Orchestration | Production-shaped: a Prefect Cloud deployment with its schedule, parameters and run history, served for one pass by an hourly GitHub Actions job — the free tier has no hybrid work pools, so the compute is borrowed |

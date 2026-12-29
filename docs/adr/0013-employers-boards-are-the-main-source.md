@@ -20,7 +20,7 @@ because the other markets had Adzuna.
 
 ## Decision
 
-**1. Read 252 employers' boards on nine applicant-tracking systems,** for the
+**1. Read 251 employers' boards on nine applicant-tracking systems,** for the
 Netherlands, Spain, Sweden, Ireland and Germany, plus roles open to all of Europe.
 
 **2. The list is data.** `employer_boards.csv` is a dbt seed that the scraper

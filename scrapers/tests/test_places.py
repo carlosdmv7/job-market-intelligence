@@ -26,6 +26,11 @@ LOCATIONS = {
     "Boadilla del Monte, Madrid": "ES",
     "Remote - EMEA": None,
     "Homeoffice": None,
+    "Toronto, CA": "CA",
+    "Dublin, GA": "US",
+    "Unterschleißheim": "DE",
+    "Łódź": "PL",
+    "København": "DK",
 }
 
 

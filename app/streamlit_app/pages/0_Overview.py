@@ -42,9 +42,6 @@ require_marts(
 )
 
 LIVE = "is_target_role and is_active"
-#: The markets the scrapers cover. Others only appear when a board happens to
-#: list them, which is too few roles to call a mix.
-MIX_MARKETS = ", ".join(f"'{c}'" for c in ui.MARKETS if c != "IE")
 
 totals = run_df(
     f"""
@@ -125,7 +122,7 @@ with mix_col:
         with mentions as (
             select country_code, unnest(technologies) as tech
             from marts.FT_JOB_POSTING
-            where {LIVE} and country_code in ({MIX_MARKETS})
+            where {LIVE} and country_code in ({ui.COMPARED_MARKETS})
         ),
         mix as (
             select country_code, tech, count(*) as mentions,
@@ -143,7 +140,7 @@ with mix_col:
         order = run_df(
             f"""
             select country_code, count(*) as n from marts.FT_JOB_POSTING
-            where {LIVE} and country_code in ({MIX_MARKETS})
+            where {LIVE} and country_code in ({ui.COMPARED_MARKETS})
             group by 1 order by n desc
             """
         )["country_code"].tolist()
