@@ -50,9 +50,13 @@ techs = run_df(
 )["tech"].tolist()
 
 ORDERINGS = {
-    # Default: freshest sighting first. Most recently confirmed open is the most
-    # actionable ordering once you are browsing only live postings.
-    "Last seen": "last_seen_at desc nulls last",
+    # Default: seen on the latest day first, and within a day the postings with a
+    # stack before the ones without. Ordering by the exact time put whichever
+    # board was read last on top, so the page opened on rows that said "None".
+    "Last seen": (
+        "last_seen_at::date desc nulls last, coalesce(len(technologies), 0) = 0, "
+        "posted_at desc nulls last, last_seen_at desc"
+    ),
     "Newest posted": "posted_at desc nulls last",
     "Language fit": "(detected_language = 'en') desc, last_seen_at desc",
     "Stack read": "len(technologies) desc, last_seen_at desc",
