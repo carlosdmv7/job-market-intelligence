@@ -91,9 +91,7 @@ by_country["market"] = by_country["country_code"].map(ui.market_label)
 # The language the ad is *written* in, not the LLM's read of whether English
 # suffices. The LLM answer is better but exists for ~20% of rows, which meant
 # Germany reported "0% English" off zero reads and Spain "67%" off three. This
-# is deterministic and present on every row, so no sample guard is needed — and
-# it is a strong proxy: of English-language postings the LLM has read it calls
-# English sufficient 87% of the time, and of Dutch-language ones, never.
+# is deterministic and present on every row, so no sample guard is needed.
 by_country["english_share"] = 100 * by_country["written_in_english"] / by_country["open_roles"]
 
 c1, c2 = st.columns([3, 2], gap="large")

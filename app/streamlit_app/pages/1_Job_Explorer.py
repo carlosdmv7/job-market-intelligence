@@ -50,9 +50,13 @@ techs = run_df(
 )["tech"].tolist()
 
 ORDERINGS = {
-    # Default: freshest sighting first. Most recently confirmed open is the most
-    # actionable ordering once you are browsing only live postings.
-    "Last seen": "last_seen_at desc nulls last",
+    # Default: seen on the latest day first, and within a day the postings with a
+    # stack before the ones without. Ordering by the exact time put whichever
+    # board was read last on top, so the page opened on rows that said "None".
+    "Last seen": (
+        "last_seen_at::date desc nulls last, coalesce(len(technologies), 0) = 0, "
+        "posted_at desc nulls last, last_seen_at desc"
+    ),
     "Newest posted": "posted_at desc nulls last",
     "Language fit": "(detected_language = 'en') desc, last_seen_at desc",
     "Stack read": "len(technologies) desc, last_seen_at desc",
@@ -111,9 +115,7 @@ english_only = g3.toggle(
     "Written in English",
     help=(
         "The language the ad itself is written in — detected on ingest, so it "
-        "covers every posting rather than only the ones the LLM has read. Of the "
-        "English-language postings it has read, it calls English sufficient 87% "
-        "of the time; of the Dutch-language ones, never."
+        "covers every posting rather than only the ones the LLM has read."
     ),
 )
 # "IND sponsor only" and a "Visa signal" ordering used to sit here — two of the

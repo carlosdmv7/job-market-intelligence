@@ -37,7 +37,7 @@ Gemini free tier, free job APIs, GitHub Actions as the scheduler — see
 
 ![My Fit: detected skills as chips, then every open role ranked by stack overlap with matched and missing technologies](docs/img/my-fit.png)
 
-**Market Trends** — which countries hire, how often their ads are written in English, which stacks they ask for, and how all of it moves across 60+ days of daily snapshots.
+**Market Trends** — which countries hire, how often their ads are written in English, which stacks they ask for, and how all of it moves across five months of daily snapshots.
 
 ![Market Trends: open roles per country with the share written in English, leading stacks over time, daily snapshots](docs/img/market-trends.png)
 
@@ -68,10 +68,10 @@ surface labels it: a posting the LLM has not read reads as **"not yet
 classified"**, never as "no match". Conflating the two would break the one thing
 the tool is for.
 
-The queue is now clear — **100% of open data roles have been read** — which
-makes the labelling matter *more*, not less: only 47% of them yield a tech
-stack, and that gap is no longer the quota. It is the source (see below), and
-the app says which of the two it is rather than reporting one number.
+The daily quota now keeps up with what arrives: on 29 December 2026 the model
+had read **96% of the open data roles, and 58% yield a tech stack**. The gap
+between the two is not the quota. It is the source (see below), and the app says
+which of the two it is rather than reporting one number.
 
 The quota is counted in *requests*, not tokens, so ten postings ride in each
 one — the same free budget reads **200 postings a day instead of 20**. Each
@@ -115,8 +115,8 @@ of one market, not a feature of the app:
    and, for the question the app actually depends on, against a deterministic
    signal at full coverage ([ADR 0010](docs/adr/0010-cross-check-instead-of-hand-labels.md)).
 
-Measured on this corpus: **~3%** of companies on remote-first boards are
-recognised sponsors against **~34%** on the Dutch local corpus — a gap a model
+Measured on this corpus: **~4%** of companies on remote-first boards are
+recognised sponsors against **~29%** on the Dutch local corpus — a gap a model
 reading job text would never find, and one that holds for postings the LLM has
 never seen.
 
@@ -135,7 +135,7 @@ full reasoning, with the numbers, is in ADR 0007.
 | **Overview** | How many data roles are open, what each market's stack mix asks for, what just landed, and how many new roles arrive each day |
 | **Find Jobs** | Every open posting as a filterable row — market, stack, seniority, salary, working language — and a card that leads with fit |
 | **My Fit** | Your CV against every open role: free stack-overlap ranking, then one LLM call on the posting you pick |
-| **Market Trends** | Country comparison incl. how often the ads are written in English, leading stacks day by day, 60+ days of snapshots |
+| **Market Trends** | Country comparison incl. how often the ads are written in English, leading stacks day by day, five months of snapshots |
 | **Market Detail** | One market at a time: what it asks for, who is hiring, and **how much of it we can actually read** — plus, for the Netherlands only, the IND sponsor cross-reference with KvK receipts |
 | **Ask the Data** | Natural language in, guard-railed read-only SQL out, with the generated SQL always shown |
 | **How It Works** | The pipeline diagram, live coverage, the real system prompt, and how the classifier is checked |
@@ -274,7 +274,7 @@ and market trends accumulate one snapshot per day.
 | dbt medallion (dedup grain, quality tests) | Production-grade: 53 data tests incl. grain, invariant and liveness tests |
 | Ingestion breadth | Demo: 6 operational sources (3 remote boards + JobTech SE + Adzuna NL/DE/ES + 251 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
 | Ingestion **depth** | Uneven, measured, and surfaced in the app: Adzuna returns a ~500-character teaser per posting, JobTech the full ~4,000-character ad. The same classifier extracts ~1.0 technologies from the former and ~7.9 from the latter, so 91% of Swedish roles are stack-matchable against 30–39% of Dutch, German and Spanish ones. A source limitation, not a market fact — Market Detail says so per country rather than letting the charts imply otherwise |
-| LLM enrichment | Working; the Gemini free tier caps throughput at ~200 postings/day and the backlog is now cleared — **100% of open data roles read**. 47% yield a tech stack, and that ceiling is source depth, not quota |
+| LLM enrichment | Working, with one known regression (see [Measuring the LLM](#measuring-the-llm-not-just-using-it)). The Gemini free tier caps it at ~200 postings/day, which keeps up: 96% of open data roles read on 29 December 2026. 58% yield a tech stack, and that ceiling is source depth, not quota |
 | Orchestration | Production-shaped: a Prefect Cloud deployment with its schedule, parameters and run history, served for one pass by an hourly GitHub Actions job — the free tier has no hybrid work pools, so the compute is borrowed |
 | Text-to-SQL agent | Three independent layers, each tested without the others ([ADR 0012](docs/adr/0012-the-sql-guard-is-a-parser.md)): the generated query is parsed by DuckDB itself and may read only the five marts tables; the connection is read-only with file and network access switched off and its configuration locked; and a result is interrupted after 20 s and withheld if it contains a credential. LLM calls are rationed per visitor and per day. Not audited by anyone but its author |
 | LLM evals | Harness production-grade (stratified sampler, replayed CI job, committed thresholds). 22 postings hand-labelled for the visa target — the measurement that retired that feature. **No headline accuracy is claimed** and none is planned: the question the app depends on is cross-checked against a deterministic signal at 100% coverage instead ([ADR 0010](docs/adr/0010-cross-check-instead-of-hand-labels.md)) |
@@ -393,23 +393,22 @@ numbers are what retired that feature and they stay in the repo as the record.
 
 **The English target is deliberately left unlabelled.** Hand labels are the
 expensive instrument, so they are spent only on questions a cheaper one cannot
-reach — and this question has a cheaper one. The language an ad is *written* in
-is detected deterministically on ingest, the classifier never sees it, and the
-two line up sharply enough to act on:
+reach, and this question has a cheaper one. The language an ad is *written* in
+is detected deterministically on ingest, and the classifier never sees it.
+Lining the two up covers every ad the model has read, on every prompt version:
 
-| Ad written in | Postings read | Model says "English is enough" |
+| Data roles written in | Prompt v1: "English is enough" | Prompt v2 (from 13 September) |
 |---|---|---|
-| English | 643 | 85% |
-| Dutch | 255 | **0.4%** (1 posting) |
-| Swedish | 72 | 10% |
-| German | 64 | 9% |
+| English | 84% of 413 | 94% of 4,321 |
+| Dutch | **0.4%** of 237 | **27%** of 499 |
+| Swedish | 10% of 63 | 52% of 194 |
 
-That separation is evidence the model is reading rather than pattern-matching on
-job titles — and it is also why the app's language filter runs on the detected
-language, which is present on **100%** of postings, rather than on the model's
-read — which now covers every open role, but only names a stack on the 47% whose
-source publishes enough text to name one. Scoring a field
-nothing filters by would buy a number, not a better tool
+Measured on 29 December 2026. **The check caught a regression.** Prompt v2 reads
+ten ads per request instead of one, which is what made the free quota last, and
+since then the model often says that Dutch is required *and* that English is
+enough, about the same ad. Both cannot be true. It is not fixed yet; until it is,
+that answer is a detail on the posting card and nothing in the app filters by it.
+The language filter runs on the detected language, which every posting has
 ([ADR 0010](docs/adr/0010-cross-check-instead-of-hand-labels.md)).
 
 The ground truth answers what the posting's **text** says, never what the

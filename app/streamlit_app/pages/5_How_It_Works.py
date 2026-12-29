@@ -51,7 +51,7 @@ _tests = (
 
 st.markdown("#### 1 · A daily pipeline, at 0€")
 st.markdown(
-    "Every morning at 05:15 UTC, a GitHub Actions cron runs the whole thing: "
+    "Every morning at 05:15 UTC, Prefect Cloud starts the run and GitHub Actions lends the machine: "
     f"collect postings → have an LLM read them → rebuild the tables → **{_tests} data "
     "tests must pass**. Nothing is hosted, nothing is paid for."
 )
@@ -293,21 +293,20 @@ if not lang_check.empty:
 with st.expander("What this table is evidence of, and what it isn't"):
     st.markdown(
         """
-**It is evidence that the model is reading, not guessing.** A model pattern-matching
-on "data engineer" would answer the same way whatever language the ad was in. The
-split is sharp instead: a Dutch-language ad almost never gets "English is enough",
-an English-language one usually does. That separation has to come from the text.
+**It is evidence that the model reads the text.** A model pattern-matching on "data
+engineer" would answer the same way whatever language the ad was in, and it does not.
 
-**It is also the finding that changed the app.** If the language of the ad predicts
-the answer this strongly, then the deterministic signal is nearly as good as the
-model's — and it is free, instant, and present on **100% of postings** instead of
-the share the quota has reached. So the Find Jobs filter runs on the *detected
-language*, and the model's reading stays on the posting card as detail, where a
-partial-coverage signal does no harm.
+**It also caught the model getting worse.** With the first prompt, 0.4% of the
+Dutch-language data roles were marked "English is enough". Since the prompt began
+reading ten ads per request, it is 27%, and in many of them the same answer also says
+that Dutch is required. Both cannot be true. This is a known fault, not fixed yet.
+
+**So the app does not lean on it.** The Find Jobs filter runs on the language the ad
+is written in: free, instant and present on **every posting**. The model's reading
+stays on the posting card, as detail.
 
 **It is not accuracy.** Neither side is ground truth. A Dutch-language ad *can*
-describe an English-speaking team, and some of those 15 Spanish postings really
-are English-working. Answering "how often is the model right?" needs a human to
+describe an English-speaking team, and some Spanish ones really do. Answering "how often is the model right?" needs a human to
 say what right was — which is the golden set below, and what it costs is why it
 is spent on questions this cross-check cannot answer.
 """
