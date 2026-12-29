@@ -178,10 +178,13 @@ else:
             f"""
             select s.date_key, t.tech, count(distinct s.content_hash) as roles
             from marts.FT_JOB_SNAPSHOT_DAILY s
+            -- By role, not by content_hash: the posting table keeps one copy of a
+            -- job, and when a newer copy takes over, the older days carry a hash
+            -- it no longer has.
             join (
-                select content_hash, unnest(technologies) as tech
+                select company_key, lower(trim(title)) as role, unnest(technologies) as tech
                 from marts.FT_JOB_POSTING
-            ) t on t.content_hash = s.content_hash
+            ) t on t.company_key = s.company_key and t.role = lower(trim(s.title))
             where s.is_target_role and {ui.market_wide("s")} and t.tech in ({placeholders})
             group by 1, 2 order by 1
             """,
