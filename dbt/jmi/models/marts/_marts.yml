@@ -161,7 +161,7 @@ models:
         data_tests: [not_null]
       - name: need
         description: >
-          `required`, `nice to have` or `mentioned` (named, but not asked for), as
+          `required`, `nice to have` or `mentioned` (named, but put in neither list), as
           the LLM read it. Null when it has not read the advert with a prompt that
           asks: not yet classified.
         data_tests:
@@ -180,13 +180,20 @@ unit_tests:
         rows:
           - {canonical_job_id: read, content_hash: h1}
           - {canonical_job_id: unread, content_hash: h2}
+          - {canonical_job_id: ends_with_it, content_hash: h3}
+          - {canonical_job_id: no_spaces, content_hash: h4}
       - input: ref('int_job_texts')
         rows:
           - {content_hash: h1, advert_text: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python.", words: " We use Go JavaScript and CI CD C++ is a plus You excel at Python ", words_lower: " we use go javascript and ci cd c++ is a plus you excel at python "}
           - {content_hash: h2, advert_text: "Go to market with Excel", words: " Go to market with Excel ", words_lower: " go to market with excel "}
+          # The only whole "Java" is the last word, after a "JavaScript".
+          - {content_hash: h3, advert_text: "We use Kotlin, and JavaScript for the parts of the product that our customers see and use every single day, and we want Java", words: " We use Kotlin and JavaScript and we want Java ", words_lower: " we use kotlin and javascript and we want java "}
+          # Longer than the quote on both sides, with no space to cut at.
+          - {content_hash: h4, advert_text: "Stack aaaaaaaaa,bbbbbbbbb,ccccccccc,ddddddddd,eeeeeeeee,fffffffff,ggggggggg,hhhhhhhhh,iiiiiiiii,python,jjjjjjjjj,kkkkkkkkk,lllllllll,mmmmmmmmm,nnnnnnnnn,ooooooooo,ppppppppp,qqqqqqqqq,rrrrrrrrr end", words: " Stack python end ", words_lower: " stack python end "}
       - input: ref('stg_job_enrichment')
         rows:
-          - {content_hash: h1, technologies: ["Go", "python", "snowflake"], required_skills: ["Go", "Python 3"], nice_to_have_skills: ["C++", "Snowflake"]}
+          - {content_hash: h1, technologies: ["Go (Golang)", "Python 3", "snowflake"], required_skills: ["Go (Golang)", "Python 3"], nice_to_have_skills: ["C++", "Snowflake"]}
+          - {content_hash: h2, technologies: ["go-to-market"]}
       - input: ref('skill_aliases')
         rows:
           - {alias: Go, skill_key: go, match: needs llm}
@@ -200,9 +207,12 @@ unit_tests:
           - {alias: market, skill_key: null, match: ignored}
     expect:
       rows:
-        - {canonical_job_id: read, skill_key: go, matched_alias: Go, is_named_by_model: true, need: required}
-        - {canonical_job_id: read, skill_key: javascript, matched_alias: javascript, is_named_by_model: false, need: mentioned}
-        - {canonical_job_id: read, skill_key: ci-cd, matched_alias: ci/cd, is_named_by_model: false, need: mentioned}
-        - {canonical_job_id: read, skill_key: cpp, matched_alias: c++, is_named_by_model: false, need: nice to have}
-        - {canonical_job_id: read, skill_key: python, matched_alias: python, is_named_by_model: true, need: required}
-        - {canonical_job_id: unread, skill_key: excel, matched_alias: Excel, is_named_by_model: false, need: null}
+        - {canonical_job_id: read, skill_key: go, matched_alias: Go, is_named_by_model: true, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python.", need: required}
+        - {canonical_job_id: read, skill_key: javascript, matched_alias: javascript, is_named_by_model: false, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python.", need: mentioned}
+        - {canonical_job_id: read, skill_key: ci-cd, matched_alias: ci/cd, is_named_by_model: false, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python.", need: mentioned}
+        - {canonical_job_id: read, skill_key: cpp, matched_alias: c++, is_named_by_model: false, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python.", need: nice to have}
+        - {canonical_job_id: read, skill_key: python, matched_alias: python, is_named_by_model: true, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python.", need: required}
+        - {canonical_job_id: unread, skill_key: excel, matched_alias: Excel, is_named_by_model: false, quote: "Go to market with Excel", need: null}
+        - {canonical_job_id: ends_with_it, skill_key: java, matched_alias: java, is_named_by_model: false, quote: "of the product that our customers see and use every single day, and we want Java", need: null}
+        - {canonical_job_id: ends_with_it, skill_key: javascript, matched_alias: javascript, is_named_by_model: false, quote: "We use Kotlin, and JavaScript for the parts of the product that our customers see and use every single day,", need: null}
+        - {canonical_job_id: no_spaces, skill_key: python, matched_alias: python, is_named_by_model: false, quote: ",bbbbbbbbb,ccccccccc,ddddddddd,eeeeeeeee,fffffffff,ggggggggg,hhhhhhhhh,iiiiiiiii,python,jjjjjjjjj,kkkkkkkkk,lllllllll,mmmmmmmmm,nnnnnnnnn,ooooooooo,ppppppppp,qqqqqqqqq,", need: null}

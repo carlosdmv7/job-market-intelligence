@@ -34,11 +34,24 @@ plain as (
             '\s+', ' ', 'g'
         )) as advert_text
     from adverts
+),
+
+-- Phrases that contain a skill's name and mean something else. They are taken out
+-- of what is searched and stay in the text: R&D, the French for "dashboard", the
+-- German stock index, and "net" in capitals without the dot of .NET.
+searched as (
+    select
+        *,
+        regexp_replace(regexp_replace(
+            advert_text,
+            '(?i)\bR ?& ?D\b|\btableaux? de bord|\bDAX[- ]?(40|30|konzern|unternehm|notiert|gelistet)', ' ', 'g'
+        ), '(^|[^.\p{L}\p{N}])NET\b', '\1 ', 'g') as search_text
+    from plain
 )
 
 select
     content_hash,
     advert_text,
-    {{ jmi_words('advert_text') }}        as words,
-    lower({{ jmi_words('advert_text') }}) as words_lower
-from plain
+    {{ jmi_words('search_text') }}        as words,
+    lower({{ jmi_words('search_text') }}) as words_lower
+from searched

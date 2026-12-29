@@ -28,6 +28,9 @@ worked out from that list in code, so they cannot contradict each other.
 **2. Skills in two lists, required and nice to have.** `FT_JOB_SKILL.need` says
 which. A skill the advert names and the model lists in neither is `mentioned`. An
 advert that was not read with this prompt has no value: not yet classified.
+`mentioned` is not "not needed". On the first adverts it held the employers where
+a founder used to work, and also S3, which the role does ask for and the model
+left out. It is shown as named in the advert, and never counted against a role.
 
 **3. Adverts are cut at 8,000 characters, still ten to a request.** The quota
 counts requests, not text.
