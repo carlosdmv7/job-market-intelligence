@@ -18,7 +18,8 @@ FAILING_STATUSES = frozenset({"error", "fail", "runtime error"})
 
 def is_test(result: dict[str, Any]) -> bool:
     """dbt tags every node; the unique_id prefix is the reliable discriminator."""
-    return str(result.get("unique_id", "")).startswith("test.")
+    # "unit_test." too, or a unit test is reported as one more model.
+    return str(result.get("unique_id", "")).startswith(("test.", "unit_test."))
 
 
 def passed(results: list[dict[str, Any]]) -> int:
@@ -27,5 +28,5 @@ def passed(results: list[dict[str, Any]]) -> int:
 
 
 def tests(run_results: dict[str, Any]) -> list[dict[str, Any]]:
-    """Just the data-test nodes of a run."""
+    """Just the test nodes of a run, data tests and unit tests."""
     return [r for r in (run_results.get("results") or []) if is_test(r)]

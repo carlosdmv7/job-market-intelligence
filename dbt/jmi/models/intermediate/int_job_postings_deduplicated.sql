@@ -1,7 +1,13 @@
 -- Cross-source deduplication (the dedup ADR's home).
 --   1. collapse the event log to the latest observation per source posting
 --   2. assign a deterministic canonical_job_id (company + title + country)
---   3. pick one representative row per canonical cluster
+--   3. pick one representative row per canonical cluster: a copy still on a
+--      board on the cluster's latest day, then the one with the most text
+--
+-- Step 3 used to take the copy posted first. When a job was reposted, that was
+-- the copy already taken down, and its old scraped_at marked the whole job
+-- closed: on 29 Dec 2026, 538 open data roles were hidden that way next to the
+-- 812 shown.
 -- The embedding-based edge-case pass (near-duplicate titles) plugs in here in
 -- Phase 2; today it is purely the deterministic hash.
 
@@ -36,7 +42,11 @@ clustered as (
         count(*)      over (partition by canonical_job_id) as cluster_size,
         row_number()  over (
             partition by canonical_job_id
-            order by posted_at asc nulls last, scraped_at desc
+            order by
+                scraped_date desc,
+                length(description_raw) desc nulls last,
+                -- a fixed order, so two builds of the same data agree
+                posted_at asc nulls last, source, source_job_id
         ) as _cluster_rn
     from keyed
 )

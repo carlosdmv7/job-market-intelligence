@@ -38,3 +38,13 @@ def test_summarize_survives_an_empty_run():
     summary = summarize({})
     assert summary["tests_total"] == 0
     assert summary["elapsed_seconds"] == 0.0
+
+
+def test_a_unit_test_is_a_test_and_not_a_model():
+    results = [
+        {"unique_id": "model.jmi.FT_JOB_POSTING", "status": "success"},
+        {"unique_id": "test.jmi.not_null_x", "status": "pass"},
+        {"unique_id": "unit_test.jmi.int_x.a_case", "status": "pass"},
+    ]
+    summary = summarize({"results": results})
+    assert (summary["tests_total"], summary["models_total"]) == (2, 1)
