@@ -39,6 +39,11 @@ to reach. Measured 2026-09-16:
 | German | 64 | 9% |
 | Spanish | 31 | 48% |
 
+> **Update, 29 December 2026.** These figures are prompt v1. With v2, which reads
+> ten ads per request, the share for Dutch data roles rose from 0.4% to 27%, and
+> the model often calls Dutch required and English enough in the same answer. The
+> check did its job: it found the regression with no labels. The decision stands.
+
 A model pattern-matching on "data engineer" would answer the same way whatever
 language the ad was in. This separation has to come from reading the text.
 

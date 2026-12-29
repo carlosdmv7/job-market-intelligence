@@ -46,10 +46,8 @@ select
     p.valid_through,
     p.salary_raw,
 
-    -- What language the ad is *written* in. Deterministic, present on every row,
-    -- and a strong proxy for the question the enrichment answers on 21% of rows:
-    -- of the English-language postings the LLM has read, it calls English
-    -- sufficient 87% of the time, and of the Dutch-language ones, 0%.
+    -- What language the ad is *written* in. Deterministic and present on every
+    -- row, so the app filters on it instead of the LLM's english_sufficient.
     p.detected_language,
     p.scraped_at                                                   as last_seen_at,
 
