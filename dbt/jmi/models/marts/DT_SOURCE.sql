@@ -9,13 +9,12 @@ select
     source,
     case source
         when 'jobtech'      then 'SE'  -- Platsbanken, Sweden's public employment service
-        when 'ats'          then 'IE'  -- employers' Greenhouse/Ashby boards, Irish roles only
         when 'honeypot'     then 'NL'
         when 'infojobs'     then 'ES'
         when 'stepstone'    then 'DE'
         when 'irishjobs'    then 'IE'
         when 'itjobs'       then 'PT'
-        else null            -- remotive/remoteok/arbeitnow/adzuna/techmeabroad: multi-country
+        else null            -- ats/remotive/remoteok/arbeitnow/adzuna/techmeabroad: multi-country
     end as primary_country,
     case
         when source in ('linkedin', 'indeed', 'remotive', 'remoteok', 'adzuna') then 'aggregator'

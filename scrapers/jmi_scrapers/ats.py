@@ -1,226 +1,519 @@
-"""Irish data roles, read from employers' own applicant-tracking systems.
+"""Data roles read from employers' own job boards.
 
-No job board with an open API covers Ireland. Adzuna, the source for NL, DE and
-ES, has no Irish site (``/jobs/ie`` is a 404); the EU's EURES search endpoint is
-undocumented and gone; IrishJobs, Jobs.ie and Indeed have no API at all, and
-scraping them would break their terms. What *is* open is the other end of the
-pipe: Greenhouse and Ashby publish every customer's job board as public JSON,
-no key, and a large share of Dublin's tech employers hire through one of them.
+Companies that hire through an applicant-tracking system (ATS) publish their
+board as open JSON, XML or RSS, with no key. Reading it there instead of on a
+job site gives three things an aggregator does not:
 
-So this source is a **sample of employers, not the Irish market**. Where
-Adzuna returns whatever the country's boards carry, this returns what 33
-companies — mostly US tech with an EMEA hub in Dublin — have open. The app says
-so wherever Ireland sits next to a market read whole.
+* **the whole advert**, where Adzuna sends the first 500 characters;
+* **everything that is open**, so a role that disappears was taken down, not
+  pushed out of a page of results;
+* **the employer's own link** to apply.
 
-How the list was drawn (Sep 2026): every employer whose board carried an Irish
-posting *of any kind* — chosen for having an Irish office, not for having data
-roles open that day, which would have picked the sample by the answer.
+The price is coverage: this is a **sample of employers, not a market**. Which
+ones is in the ``employer_boards`` seed, one row per board, and the app says so
+wherever these roles stand for a country (ADR 0013).
 
-Only Irish postings are kept. The same boards list roles in the Netherlands
-and Germany, but those markets are read whole from Adzuna; mixing a hand-picked
-employer sample into them would change what they measure.
+Only roles in the markets we follow are kept, plus those open to all of Europe.
 """
 
 from __future__ import annotations
 
+import csv
 import html
 import re
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+import threading
+import xml.etree.ElementTree as ET
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from jmi_core.logging import get_logger
 from jmi_core.roles import is_target_role
 from jmi_core.schema import JobSource
 from jmi_scrapers.base import BaseScraper, parse_iso_dt
+from jmi_scrapers.places import country_of
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     from jmi_core.schema import JobPosting
 
 log = get_logger(__name__)
 
+SEED = Path(__file__).resolve().parents[2] / "dbt" / "jmi" / "seeds" / "employer_boards.csv"
+
+#: Countries whose roles are kept. The boards are worldwide.
+MARKETS = frozenset({"NL", "ES", "SE", "IE", "DE"})
+#: "Remote - EMEA": no country, and open to all the markets above.
+_EUROPE = re.compile(r"\b(europe|emea|european union|eu)\b", re.IGNORECASE)
+
+WORKERS = 12
+#: Requests in flight to one ATS. These are free endpoints: be a polite guest.
+PER_HOST = 3
+#: SmartRecruiters pages by 100, per country. Only a guard against a listing that
+#: never ends: the most any employer had in one country was 426 (December 2026).
+_MAX_PAGES = 50
+#: It sends "nl"; a name reads better and is what the places seed knows.
+_COUNTRY_NAMES = {
+    "nl": "Netherlands",
+    "es": "Spain",
+    "se": "Sweden",
+    "ie": "Ireland",
+    "de": "Germany",
+}
+
+
+#: Some boards call themselves "Rubrik Job Board", which no other source does.
+_BOARD_WORDS = re.compile(r"\s+(job board|careers)$", re.IGNORECASE)
+
 
 @dataclass(frozen=True)
 class Employer:
-    ats: Literal["greenhouse", "ashby"]
-    board: str  # the company's token in the ATS's public URL
-    name: str  # fallback when the payload carries no company name
+    ats: str
+    board: str  # the company's name in the ATS's public URL
+    name: str  # fallback when the board does not name its company
 
 
-EMPLOYERS: tuple[Employer, ...] = (
-    *(
-        Employer("greenhouse", board, name)
-        for board, name in (
-            ("airbnb", "Airbnb"),
-            ("asana", "Asana"),
-            ("coinbase", "Coinbase"),
-            ("databricks", "Databricks"),
-            ("datadog", "Datadog"),
-            ("deliveroo", "Deliveroo"),
-            ("dropbox", "Dropbox"),
-            ("elastic", "Elastic"),
-            ("fivetran", "Fivetran"),
-            ("flipdish", "Flipdish"),
-            ("gitlab", "GitLab"),
-            ("hellofresh", "HelloFresh"),
-            ("intercom", "Intercom"),
-            ("klaviyo", "Klaviyo"),
-            ("launchdarkly", "LaunchDarkly"),
-            ("mongodb", "MongoDB"),
-            ("newrelic", "New Relic"),
-            ("okta", "Okta"),
-            ("payoneer", "Payoneer"),
-            ("pinterest", "Pinterest"),
-            ("squarespace", "Squarespace"),
-            ("stripe", "Stripe"),
-            ("sumup", "SumUp"),
-            ("tines", "Tines"),
-            ("toast", "Toast"),
-            ("tripadvisor", "Tripadvisor"),
-            ("twilio", "Twilio"),
-            ("udemy", "Udemy"),
-            ("zoominfo", "ZoomInfo"),
-        )
-    ),
-    *(
-        Employer("ashby", board, name)
-        for board, name in (
-            ("notion", "Notion"),
-            ("openai", "OpenAI"),
-            ("vanta", "Vanta"),
-            ("wayflyer", "Wayflyer"),
-        )
-    ),
-)
+@dataclass
+class Opening:
+    """One job as its board lists it, before deciding whether to keep it."""
 
-_IRISH_PLACE = re.compile(r"\b(ireland|dublin|cork|galway|limerick|waterford|ie)\b", re.IGNORECASE)
-#: Places that share a name with an Irish one. Belfast is in the UK, and there
-#: is a Dublin in Ohio, California and Georgia, each with tech offices.
-_NOT_IRISH = re.compile(
-    r"northern\s+ireland|belfast|dublin,?\s*(?:oh|ohio|ca|california|ga|georgia|va|virginia)\b",
-    re.IGNORECASE,
-)
+    id: str
+    title: str
+    url: str
+    sites: list[str | None]
+    #: HTML or text. A callable when it costs one more request per job, so it
+    #: is only made for the jobs that are kept.
+    description: str | None | Callable[[], str | None] = None
+    company: str | None = None
+    apply_url: str | None = None
+    remote: bool | None = None
+    posted_at: datetime | None = None
+    salary: str | None = None
+    employment_type: str | None = None
+    #: The same job listed once per site shares this.
+    job_key: str | None = None
+    payload: dict[str, Any] = field(default_factory=dict)
 
 
-def is_irish_location(*locations: str | None) -> bool:
-    """Does any of these location strings place the role in Ireland?
+def load_employers(path: Path = SEED) -> tuple[Employer, ...]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return tuple(Employer(r["ats"], r["board"], r["company"]) for r in csv.DictReader(f))
 
-    Multi-site postings ("London; Dublin") count, since the role can be held
-    from Ireland. Each site is judged on its own, so "Belfast; Dublin" is Irish
-    and "Belfast" alone is not.
+
+def pick_site(sites: Iterable[str | None]) -> tuple[str, str | None] | None:
+    """The first site in one of our markets, as (site, country), or None.
+
+    Each site is judged on its own, so "London; Dublin" is an Irish role and
+    "Belfast" is not. A role open to all of Europe counts only when no site
+    names a country, and it has no country.
     """
-    for location in locations:
-        for site in re.split(r"[;|/]|\bor\b", location or ""):
-            if _IRISH_PLACE.search(site) and not _NOT_IRISH.search(site):
-                return True
-    return False
+    split = [s.strip() for x in sites if x for s in re.split(r"[;|/]|\bor\b", x) if s.strip()]
+    for site in split:
+        country = country_of(site)
+        if country in MARKETS:
+            return site, country
+    for site in split:
+        if country_of(site) is None and _EUROPE.search(site):
+            return site, None
+    return None
+
+
+def _join(parts: Iterable[str | None]) -> str | None:
+    return "\n".join(p for p in parts if p) or None
+
+
+def _band(low: Any, high: Any, currency: Any, period: Any) -> str | None:
+    if not low:
+        return None
+    return " ".join(str(x) for x in (currency, f"{low}-{high or low}", period) if x)
+
+
+def _without(record: dict[str, Any], *keys: str) -> dict[str, Any]:
+    """The payload to store. The advert's text is kept once, in description_raw."""
+    return {k: v for k, v in record.items() if k not in keys}
 
 
 class AtsScraper(BaseScraper):
-    """Greenhouse and Ashby public job boards — Irish data roles only, no key."""
+    """Employers' public job boards on nine applicant-tracking systems. No key."""
 
     source = JobSource.ATS
-    default_country = "IE"
-    GREENHOUSE_URL = "https://boards-api.greenhouse.io/v1/boards/{board}/jobs"
-    ASHBY_URL = "https://api.ashbyhq.com/posting-api/job-board/{board}"
+    #: Every open role, always. A cap would make roles look closed.
+    default_limit: ClassVar[int | None] = 10_000
 
-    def __init__(self, *args: Any, employers: tuple[Employer, ...] = EMPLOYERS, **kwargs: Any):
+    def __init__(self, *args: Any, employers: tuple[Employer, ...] | None = None, **kwargs: Any):
         super().__init__(*args, **kwargs)
-        self.employers = employers
+        self.employers = load_employers() if employers is None else employers
+        self._gates = {e.ats: threading.Semaphore(PER_HOST) for e in self.employers}
+        self._readers: dict[str, Callable[[str], list[Opening]]] = {
+            "ashby": self._ashby,
+            "greenhouse": self._greenhouse,
+            "lever": lambda board: self._lever("api.lever.co", "lever", board),
+            "lever_eu": lambda board: self._lever("api.eu.lever.co", "lever_eu", board),
+            "personio": self._personio,
+            "recruitee": self._recruitee,
+            "smartrecruiters": self._smartrecruiters,
+            "teamtailor": self._teamtailor,
+            "workable": self._workable,
+        }
 
+    # -- the run ----------------------------------------------------------
     def scrape(self, limit: int) -> Iterator[JobPosting]:
-        count = failed = 0
-        seen: set[tuple[str, str]] = set()
-        for employer in self.employers:
-            if count >= limit:
-                break
-            try:
-                records = self._fetch(employer)
-            except Exception as exc:  # one board gone must not cost the other 32
-                failed += 1
-                log.warning("ats.board.failed", board=employer.board, error=str(exc)[:200])
-                continue
-            for record in records:
-                if count >= limit:
-                    break
-                posting = self._parse(employer, record)
-                # A job open in "Ireland" and in "Cork; Dublin" is one job
-                # posted twice, with text that differs by a line — so the
-                # content hash keeps both. Greenhouse's internal_job_id is shared
-                # by every copy; Ashby posts a job once, with secondaryLocations.
-                job = str(record.get("internal_job_id") or record.get("id"))
-                if posting is None or (employer.board, job) in seen:
+        _ = self.http  # one client, made before the threads need it
+        failed: list[str] = []
+        count = 0
+        with ThreadPoolExecutor(WORKERS) as pool:
+            for employer, postings in pool.map(self._read_board, self.employers):
+                if postings is None:
+                    failed.append(f"{employer.ats}:{employer.board}")
                     continue
-                seen.add((employer.board, job))
-                count += 1
-                yield posting
+                for posting in postings:
+                    if count >= limit:
+                        return
+                    count += 1
+                    yield posting
         log.info("ats.scrape.done", count=count, boards=len(self.employers), failed=failed)
+        # One employer leaving its ATS is a Tuesday. Most of them failing is us
+        # offline or blocked, and must not pass for a day with few openings.
+        if self.employers and len(failed) > len(self.employers) / 2:
+            raise RuntimeError(f"{len(failed)} of {len(self.employers)} boards could not be read")
 
-    def _fetch(self, employer: Employer) -> list[dict[str, Any]]:
-        if employer.ats == "greenhouse":
-            url = self.GREENHOUSE_URL.format(board=employer.board)
-            return self.http.get_json(url, params={"content": "true"}).get("jobs", [])
-        url = self.ASHBY_URL.format(board=employer.board)
-        return self.http.get_json(url, params={"includeCompensation": "true"}).get("jobs", [])
+    def _read_board(self, employer: Employer) -> tuple[Employer, list[JobPosting] | None]:
+        """Every role to keep from one board, or None when it could not be read."""
+        try:
+            kept: list[JobPosting] = []
+            unread = 0
+            # A job listed once per site counts once per country: the Berlin and
+            # the Amsterdam copy are two roles to whoever filters by country.
+            seen: set[tuple[str, str | None]] = set()
+            for opening in self._readers[employer.ats](employer.board):
+                site = self._wanted(opening)
+                key = (opening.job_key or opening.id, site[1] if site else None)
+                if site is None or key in seen:
+                    continue
+                try:
+                    text = opening.description
+                    text = text() if callable(text) else text
+                except Exception as exc:  # closed between the list and its page
+                    log.warning("ats.opening.failed", url=opening.url, error=str(exc)[:200])
+                    unread += 1
+                    continue
+                seen.add(key)
+                kept.append(self._to_posting(employer, opening, site, text))
+            if unread and not kept:
+                raise RuntimeError(f"none of {unread} adverts could be read")
+            return employer, kept
+        except Exception as exc:  # one board gone must not cost the others
+            log.warning(
+                "ats.board.failed", ats=employer.ats, board=employer.board, error=str(exc)[:200]
+            )
+            return employer, None
 
-    def _parse(self, employer: Employer, record: dict[str, Any]) -> JobPosting | None:
-        if employer.ats == "greenhouse":
-            return self._parse_greenhouse(employer, record)
-        return self._parse_ashby(employer, record)
-
-    def _parse_greenhouse(self, employer: Employer, record: dict[str, Any]) -> JobPosting | None:
-        job_id, title, url = record.get("id"), record.get("title"), record.get("absolute_url")
-        # Greenhouse lists a multi-site job once per site. ``location`` is this
-        # posting's own site; ``offices`` are every site of the job, so reading
-        # them made the Lisbon copy of a Dublin job look Irish. They are only a
-        # fallback for a posting with no location of its own.
-        location = (record.get("location") or {}).get("name")
-        sites = (
-            [location]
-            if location
-            else [o.get("location") or o.get("name") for o in record.get("offices") or []]
-        )
-        if not job_id or not url or not is_target_role(title):
+    @staticmethod
+    def _wanted(opening: Opening) -> tuple[str, str | None] | None:
+        """The site to keep this opening for, or None when it is not for us."""
+        if not opening.id or not opening.url or not is_target_role(opening.title):
             return None
-        if not is_irish_location(*sites):
-            return None
+        return pick_site(opening.sites)
+
+    def _to_posting(
+        self,
+        employer: Employer,
+        opening: Opening,
+        site: tuple[str, str | None],
+        text: str | None,
+    ) -> JobPosting:
+        location, country = site
         return self.build_posting(
-            source_job_id=f"greenhouse:{employer.board}:{job_id}",
-            source_url=url,
-            title=str(title).strip(),
-            company_name=record.get("company_name") or employer.name,
-            # Greenhouse entity-escapes the HTML ("&lt;p&gt;"); unescape it so
-            # the description is HTML like every other source's.
-            description_raw=html.unescape(record.get("content") or "") or None,
+            source_job_id=f"{employer.ats}:{employer.board}:{opening.id}",
+            source_url=opening.url,
+            apply_url=opening.apply_url,
+            title=opening.title.strip(),
+            company_name=_BOARD_WORDS.sub("", (opening.company or employer.name).strip()),
+            description_raw=text or None,
             location_raw=location,
-            posted_at=parse_iso_dt(record.get("first_published") or record.get("updated_at")),
-            raw_payload={k: v for k, v in record.items() if k != "content"},
+            country_code=country,
+            is_remote_raw=True if country is None else opening.remote,
+            posted_at=opening.posted_at,
+            salary_raw=opening.salary,
+            employment_type_raw=opening.employment_type,
+            raw_payload=opening.payload,
         )
 
-    def _parse_ashby(self, employer: Employer, record: dict[str, Any]) -> JobPosting | None:
-        job_id, title, url = record.get("id"), record.get("title"), record.get("jobUrl")
-        if not job_id or not url or not is_target_role(title):
-            return None
-        address = ((record.get("address") or {}).get("postalAddress")) or {}
-        sites = [record.get("location"), address.get("addressCountry")]
-        sites += [s.get("location") for s in record.get("secondaryLocations") or []]
-        if not is_irish_location(*sites):
-            return None
-        compensation = record.get("compensation") or {}
-        return self.build_posting(
-            source_job_id=f"ashby:{employer.board}:{job_id}",
-            source_url=url,
-            apply_url=record.get("applyUrl"),
-            title=str(title).strip(),
-            company_name=employer.name,
-            description_raw=record.get("descriptionHtml") or record.get("descriptionPlain"),
-            location_raw=record.get("location"),
-            is_remote_raw=record.get("isRemote"),
-            posted_at=parse_iso_dt(record.get("publishedAt")),
-            salary_raw=compensation.get("compensationTierSummary"),
-            employment_type_raw=record.get("employmentType"),
-            raw_payload={
-                k: v for k, v in record.items() if k not in ("descriptionHtml", "descriptionPlain")
-            },
+    # -- HTTP ---------------------------------------------------------------
+    def _json(self, ats: str, url: str, **params: Any) -> Any:
+        with self._gates[ats]:
+            return self.http.get_json(url, params=params or None)
+
+    def _xml(self, ats: str, url: str, **params: Any) -> ET.Element:
+        with self._gates[ats]:
+            text = self.http.get_text(url, params=params or None)
+        return ET.fromstring(text.encode("utf-8"), ET.XMLParser(target=_NoDoctype()))
+
+    # -- one reader per ATS -------------------------------------------------
+    def _greenhouse(self, board: str) -> list[Opening]:
+        url = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs"
+        return [
+            self._greenhouse_job(j) for j in self._json("greenhouse", url, content="true")["jobs"]
+        ]
+
+    @staticmethod
+    def _greenhouse_job(j: dict[str, Any]) -> Opening:
+        # A multi-site job is listed once per site. ``location`` is this
+        # listing's own; ``offices`` are every site of the job, so reading them
+        # made the Lisbon copy of a Dublin job look Irish. Fallback only.
+        own = (j.get("location") or {}).get("name")
+        offices = [o.get("location") or o.get("name") for o in j.get("offices") or []]
+        return Opening(
+            id=str(j.get("id") or ""),
+            job_key=str(j["internal_job_id"]) if j.get("internal_job_id") else None,
+            title=j.get("title") or "",
+            url=j.get("absolute_url") or "",
+            sites=[own] if own else offices,
+            company=j.get("company_name"),
+            # The HTML arrives entity-escaped ("&lt;p&gt;").
+            description=html.unescape(j.get("content") or ""),
+            posted_at=parse_iso_dt(j.get("first_published") or j.get("updated_at")),
+            payload=_without(j, "content"),
         )
+
+    def _ashby(self, board: str) -> list[Opening]:
+        url = f"https://api.ashbyhq.com/posting-api/job-board/{board}"
+        return [
+            self._ashby_job(j) for j in self._json("ashby", url, includeCompensation="true")["jobs"]
+        ]
+
+    @staticmethod
+    def _ashby_job(j: dict[str, Any]) -> Opening:
+        address = (j.get("address") or {}).get("postalAddress") or {}
+        return Opening(
+            id=str(j.get("id") or ""),
+            title=j.get("title") or "",
+            url=j.get("jobUrl") or "",
+            apply_url=j.get("applyUrl"),
+            sites=[
+                # The country belongs to one place, not to a list of them.
+                j.get("location")
+                if re.search(r"[;|/]", j.get("location") or "")
+                else _join_place(j.get("location"), address.get("addressCountry")),
+                *(s.get("location") for s in j.get("secondaryLocations") or []),
+            ],
+            description=j.get("descriptionHtml") or j.get("descriptionPlain"),
+            remote=j.get("isRemote"),
+            posted_at=parse_iso_dt(j.get("publishedAt")),
+            salary=(j.get("compensation") or {}).get("compensationTierSummary"),
+            employment_type=j.get("employmentType"),
+            payload=_without(j, "descriptionHtml", "descriptionPlain"),
+        )
+
+    def _lever(self, host: str, ats: str, board: str) -> list[Opening]:
+        out = []
+        for j in self._json(ats, f"https://{host}/v0/postings/{board}", mode="json"):
+            where = j.get("categories") or {}
+            pay = j.get("salaryRange") or {}
+            lists = [f"<h3>{x.get('text')}</h3>{x.get('content')}" for x in j.get("lists") or []]
+            created = j.get("createdAt")
+            out.append(
+                Opening(
+                    id=str(j.get("id") or ""),
+                    title=j.get("text") or "",
+                    url=j.get("hostedUrl") or "",
+                    apply_url=j.get("applyUrl"),
+                    sites=[where.get("location"), *(where.get("allLocations") or [])],
+                    description=_join([j.get("description"), *lists, j.get("additional")]),
+                    remote=j.get("workplaceType") == "remote",
+                    posted_at=datetime.fromtimestamp(created / 1000, UTC) if created else None,
+                    salary=_band(
+                        pay.get("min"), pay.get("max"), pay.get("currency"), pay.get("interval")
+                    ),
+                    employment_type=where.get("commitment"),
+                    payload=_without(
+                        j,
+                        *("description", "descriptionPlain", "descriptionBody"),
+                        *("descriptionBodyPlain", "additional", "additionalPlain", "lists"),
+                    ),
+                )
+            )
+        return out
+
+    def _recruitee(self, board: str) -> list[Opening]:
+        return [
+            Opening(
+                id=str(j.get("id") or ""),
+                title=j.get("title") or "",
+                url=j.get("careers_url") or "",
+                apply_url=j.get("careers_apply_url"),
+                sites=[_join_place(j.get("city") or j.get("location"), j.get("country"))],
+                company=j.get("company_name"),
+                description=_join([j.get("description"), j.get("requirements")]),
+                remote=j.get("remote"),
+                posted_at=parse_iso_dt(j.get("published_at")),
+                salary=_band(
+                    *((j.get("salary") or {}).get(k) for k in ("min", "max", "currency", "period"))
+                ),
+                employment_type=j.get("employment_type_code"),
+                payload=_without(j, "description", "requirements", "translations"),
+            )
+            for j in self._json("recruitee", f"https://{board}.recruitee.com/api/offers/")["offers"]
+        ]
+
+    def _workable(self, board: str) -> list[Opening]:
+        url = f"https://apply.workable.com/api/v1/widget/accounts/{board}"
+        data = self._json("workable", url, details="true")
+        return [
+            Opening(
+                id=str(j.get("shortcode") or ""),
+                title=j.get("title") or "",
+                url=j.get("url") or "",
+                apply_url=j.get("application_url"),
+                sites=[_join_place(j.get("city"), j.get("country"))],
+                company=data.get("name"),
+                description=j.get("description"),
+                remote=j.get("telecommuting"),
+                posted_at=parse_iso_dt(j.get("published_on")),
+                employment_type=j.get("employment_type"),
+                payload=_without(j, "description"),
+            )
+            for j in data["jobs"]
+        ]
+
+    def _smartrecruiters(self, board: str) -> list[Opening]:
+        # Asked country by country: a few of these employers have thousands of
+        # openings worldwide, and a role here always names its country.
+        base = f"https://api.smartrecruiters.com/v1/companies/{board}/postings"
+        out: list[Opening] = []
+        for country in sorted(MARKETS):
+            listed = 0
+            for page in range(_MAX_PAGES):
+                data = self._json(
+                    "smartrecruiters", base, limit=100, offset=page * 100, country=country.lower()
+                )
+                listed += len(data["content"])
+                out += [self._smartrecruiters_job(board, base, j) for j in data["content"]]
+                if listed >= data["totalFound"] or not data["content"]:
+                    break
+            else:
+                raise RuntimeError(
+                    f"over {_MAX_PAGES * 100} openings in {country}: raise _MAX_PAGES"
+                )
+        return out
+
+    def _smartrecruiters_job(self, board: str, base: str, j: dict[str, Any]) -> Opening:
+        where = j.get("location") or {}
+        return Opening(
+            id=str(j.get("id") or ""),
+            title=j.get("name") or "",
+            url=f"https://jobs.smartrecruiters.com/{board}/{j.get('id')}",
+            sites=[_join_place(where.get("city"), _COUNTRY_NAMES.get(where.get("country", "")))],
+            company=(j.get("company") or {}).get("name"),
+            description=lambda: self._smartrecruiters_text(base, j["id"]),
+            remote=where.get("remote"),
+            posted_at=parse_iso_dt(j.get("releasedDate")),
+            employment_type=(j.get("typeOfEmployment") or {}).get("label"),
+            payload=j,
+        )
+
+    def _smartrecruiters_text(self, base: str, job: str) -> str | None:
+        ad = self._json("smartrecruiters", f"{base}/{job}").get("jobAd") or {}
+        return _join(
+            f"<h3>{s.get('title') or ''}</h3>{s['text']}"
+            for s in (ad.get("sections") or {}).values()
+            if s and s.get("text")
+        )
+
+    def _personio(self, board: str) -> list[Opening]:
+        # The feed is per language, and an advert not written in that language
+        # comes with no text. The board's own language first, English to fill in.
+        url = f"https://{board}.jobs.personio.de/xml"
+        root = self._xml("personio", url)
+        if root.tag != "workzag-jobs":
+            raise ValueError("not a Personio feed")
+        english: dict[str | None, ET.Element] = {}
+        if any(not _has_text(p) for p in root.iter("position")):
+            feed = self._xml("personio", url, language="en")
+            english = {p.findtext("id"): p for p in feed.iter("position")}
+        out = []
+        for p in root.iter("position"):
+            job = (p.findtext("id") or "").strip()
+            sections = [
+                f"<h3>{(d.findtext('name') or '').strip()}</h3>{d.findtext('value') or ''}"
+                for d in (p if _has_text(p) else english.get(p.findtext("id"), p)).iter(
+                    "jobDescription"
+                )
+            ]
+            out.append(
+                Opening(
+                    id=job,
+                    title=p.findtext("name") or "",
+                    url=f"https://{board}.jobs.personio.de/job/{job}",
+                    sites=[o.text for o in p.iter("office")],
+                    description=_join(sections),
+                    posted_at=parse_iso_dt((p.findtext("createdAt") or "").strip()),
+                    employment_type=p.findtext("employmentType"),
+                    payload={c.tag: c.text for c in p if len(c) == 0},
+                )
+            )
+        return out
+
+    def _teamtailor(self, board: str) -> list[Opening]:
+        root = self._xml("teamtailor", f"https://{board}.teamtailor.com/jobs.rss")
+        out = []
+        for item in root.iter("item"):
+            places = [e for e in item.iter() if _tag(e) == "location"]
+            remote = next((e.text for e in item.iter() if _tag(e) == "remoteStatus"), None)
+            link = item.findtext("link") or ""
+            out.append(
+                Opening(
+                    id=item.findtext("guid") or link,
+                    title=item.findtext("title") or "",
+                    url=link,
+                    sites=[
+                        _join_place(
+                            *(e.text for e in place if _tag(e) in ("city", "name", "country"))
+                        )
+                        for place in places
+                    ],
+                    description=item.findtext("description"),
+                    remote=remote == "fully",
+                    posted_at=_rfc822(item.findtext("pubDate")),
+                    payload={"remoteStatus": remote},
+                )
+            )
+        return out
+
+
+def _join_place(*parts: str | None) -> str | None:
+    """'Madrid' + 'Spain' -> 'Madrid, Spain', without repeating a part."""
+    kept = [p.strip() for p in parts if p and p.strip()]
+    return ", ".join(dict.fromkeys(kept)) or None
+
+
+def _has_text(position: ET.Element) -> bool:
+    return any((d.findtext("value") or "").strip() for d in position.iter("jobDescription"))
+
+
+class _NoDoctype(ET.TreeBuilder):
+    """Refuses a feed that declares a document type, wherever it does.
+
+    No feed on the list has one, and it is what entity-expansion attacks need.
+    """
+
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
+        raise ValueError("unexpected DOCTYPE in feed")
+
+
+def _tag(element: ET.Element) -> str:
+    return element.tag.rpartition("}")[2]
+
+
+def _rfc822(value: str | None) -> datetime | None:
+    from email.utils import parsedate_to_datetime
+
+    try:
+        parsed = parsedate_to_datetime(value) if value else None
+    except ValueError:
+        return None
+    if parsed is None:
+        return None
+    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)

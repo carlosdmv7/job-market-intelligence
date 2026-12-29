@@ -33,6 +33,8 @@ def wh(tmp_path):
 
 
 class FakeScraper:
+    default_limit = None
+
     def __init__(self, n: int):
         self.n = n
 
@@ -88,6 +90,15 @@ def test_ingest_then_enrich_end_to_end(wh):
 
 def test_enrich_noop_when_nothing_pending(wh):
     assert enrich_pending(settings=Settings(), warehouse=wh, classifier=FakeClassifier()) == 0
+
+
+def test_a_source_read_in_full_sets_its_own_limit(wh):
+    # Capping an employer's board would make the roles past the cap look closed.
+    scraper = FakeScraper(8)
+    settings = Settings(JMI_SCRAPE_MAX_POSTINGS=5)
+    assert ingest_source("honeypot", settings=settings, warehouse=wh, scraper=scraper) == 5
+    scraper.default_limit = 100
+    assert ingest_source("honeypot", settings=settings, warehouse=wh, scraper=scraper) == 8
 
 
 def test_ingest_respects_limit(wh):

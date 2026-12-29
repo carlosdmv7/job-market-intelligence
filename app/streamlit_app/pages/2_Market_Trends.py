@@ -127,7 +127,7 @@ SWEEP_CAP = get_settings().scrape_max_postings
 st.caption(
     f"**These are sampled, not total, volumes.** Spain, Germany and the "
     f"Netherlands are each read up to {SWEEP_CAP} postings a day, so their counts "
-    "mostly show that ceiling; Sweden stays under it. Ireland is about 30 "
+    "mostly show that ceiling; Sweden stays under it. Ireland is a list of "
     "employers' own career sites, so its count is theirs, not the country's, and it "
     "is left out of the stack and trend comparisons below. Compare the "
     "*Written in English* share, which holds whatever the sample size."
@@ -152,7 +152,6 @@ stacks = run_df(
     with read as (
         select country_code, technologies from marts.FT_JOB_POSTING
         where {SCOPE} and country_code in ({ui.COMPARED_MARKETS}) and len(technologies) > 0
-          and {ui.market_wide()}
     ),
     markets as (
         select country_code from read group by 1 having count(*) >= {MIN_READ_PER_MARKET}

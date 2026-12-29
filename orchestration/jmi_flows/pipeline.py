@@ -38,7 +38,6 @@ def ingest_source(
     rather than silently ingesting the wrong corpus.
     """
     settings = settings or get_settings()
-    limit = limit or settings.scrape_max_postings
     run_id = run_id or str(uuid.uuid4())
 
     if scraper is None:
@@ -48,6 +47,7 @@ def ingest_source(
         if country:
             kwargs["country"] = country
         scraper = get_scraper(source, settings, **kwargs)
+    limit = limit or scraper.default_limit or settings.scrape_max_postings
 
     owns_wh = warehouse is None
     wh = warehouse or Warehouse(

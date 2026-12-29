@@ -8,9 +8,11 @@ enrichment never translates; it reads the original text (ES/NL/DE/PT/EN).
 from __future__ import annotations
 
 import re
+import threading
 
 _TAG = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
+_LANGDETECT_LOCK = threading.Lock()
 
 
 def strip_html(value: str | None) -> str | None:
@@ -63,8 +65,11 @@ def detect_language(text: str | None, *, min_chars: int = 20) -> str | None:
     try:
         from langdetect import DetectorFactory, detect
 
-        DetectorFactory.seed = 0  # deterministic
-        code = detect(text)
+        # It loads its language profiles on first use, without a lock of its own:
+        # a second thread arriving mid-load fails, and the ad gets no language.
+        with _LANGDETECT_LOCK:
+            DetectorFactory.seed = 0  # deterministic
+            code = detect(text)
         return code.split("-")[0].lower() if code else None
     except Exception:
         return None

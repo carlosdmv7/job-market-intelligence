@@ -97,6 +97,8 @@ class BaseScraper(ABC):
     source: ClassVar[JobSource]
     #: ISO 3166-1 alpha-2 default when the source is single-country.
     default_country: ClassVar[str | None] = None
+    #: Postings per run when the caller sets no limit. None: the setting decides.
+    default_limit: ClassVar[int | None] = None
 
     def __init__(
         self,
