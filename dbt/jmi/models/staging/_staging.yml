@@ -14,6 +14,16 @@ models:
       - name: scraped_date
         data_tests: [not_null]
 
+  - name: stg_locations
+    description: >
+      The country each distinct location text names, looked up in the `places`
+      seed. Text that names no known place has no row.
+    columns:
+      - name: location_raw
+        data_tests: [not_null, unique]
+      - name: country_code
+        data_tests: [not_null]
+
   - name: stg_job_enrichment
     description: Cleaned LLM enrichment, one row per content_hash.
     columns:
@@ -42,3 +52,45 @@ models:
           KvK (Chamber of Commerce) number — the audit trail for a sponsor
           match. Nullable on purpose: a handful of register entries are public
           bodies (e.g. ACM, JETRO) that the IND lists without a KvK number.
+
+unit_tests:
+  - name: a_location_resolves_to_the_country_it_names
+    model: stg_locations
+    given:
+      - input: source('raw', 'raw_job_postings')
+        rows:
+          - {location_raw: "London - The River Building HQ"}
+          - {location_raw: "Dublin, OH"}
+          - {location_raw: "Dublin"}
+          - {location_raw: "Zürich Oerlikon, Zürich, Schweiz"}
+          - {location_raw: "Raunheim, Hessen"}
+          - {location_raw: "Paris, Île-de-France, France"}
+          - {location_raw: "De Meern, Utrecht, Nederland"}
+          - {location_raw: "Belfast, Northern Ireland"}
+          - {location_raw: "Remote - EMEA"}
+          - {location_raw: "Berlin; Munich; Remote"}
+      - input: ref('places')
+        rows:
+          - {place: london, country_code: GB, kind: city}
+          - {place: northern ireland, country_code: GB, kind: country}
+          - {place: ireland, country_code: IE, kind: country}
+          - {place: belfast, country_code: GB, kind: city}
+          - {place: dublin, country_code: IE, kind: city}
+          - {place: oh, country_code: US, kind: region}
+          - {place: schweiz, country_code: CH, kind: country}
+          - {place: essen, country_code: DE, kind: city}
+          - {place: hessen, country_code: DE, kind: region}
+          - {place: france, country_code: FR, kind: country}
+          - {place: nederland, country_code: NL, kind: country}
+          - {place: berlin, country_code: DE, kind: city}
+    expect:
+      rows:
+        - {location_raw: "London - The River Building HQ", country_code: GB, matched_place: london}
+        - {location_raw: "Dublin, OH", country_code: US, matched_place: oh}
+        - {location_raw: "Dublin", country_code: IE, matched_place: dublin}
+        - {location_raw: "Zürich Oerlikon, Zürich, Schweiz", country_code: CH, matched_place: schweiz}
+        - {location_raw: "Raunheim, Hessen", country_code: DE, matched_place: hessen}
+        - {location_raw: "Paris, Île-de-France, France", country_code: FR, matched_place: france}
+        - {location_raw: "De Meern, Utrecht, Nederland", country_code: NL, matched_place: nederland}
+        - {location_raw: "Belfast, Northern Ireland", country_code: GB, matched_place: northern ireland}
+        - {location_raw: "Berlin; Munich; Remote", country_code: DE, matched_place: berlin}

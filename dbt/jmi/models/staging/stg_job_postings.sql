@@ -3,6 +3,10 @@
 
 with source as (
     select * from {{ source('raw', 'raw_job_postings') }}
+),
+
+locations as (
+    select * from {{ ref('stg_locations') }}
 )
 
 select
@@ -18,8 +22,10 @@ select
     company_url,
     description_raw,
     detected_language,
-    location_raw,
-    upper(nullif(trim(country_code), ''))         as country_code,
+    p.location_raw,
+    -- The source's own country when it sends one, else the one its location names.
+    coalesce(upper(nullif(trim(p.country_code), '')), l.country_code)
+                                                  as country_code,
     is_remote_raw,
     posted_at,
     valid_through,
@@ -29,4 +35,5 @@ select
     ingestion_run_id,
     schema_version,
     _loaded_at
-from source
+from source p
+left join locations l on p.location_raw = l.location_raw

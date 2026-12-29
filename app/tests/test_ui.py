@@ -18,8 +18,8 @@ def test_flag_is_derived_from_any_valid_iso_code():
 def test_market_label_names_the_known_markets_and_flags_the_rest():
     assert market_label("NL") == "🇳🇱 Netherlands"
     assert market_label("PT") == "🇵🇹 PT"
-    assert market_label(None) == "🌍 Remote / global"
-    assert market_label(pd.NA) == "🌍 Remote / global"
+    assert market_label(None) == "🌍 Remote or not stated"
+    assert market_label(pd.NA) == "🌍 Remote or not stated"
 
 
 def test_bare_numbers_are_euros_when_the_posting_is_from_the_euro_area():
