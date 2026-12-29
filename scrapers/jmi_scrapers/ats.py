@@ -51,8 +51,9 @@ _EUROPE = re.compile(r"\b(europe|emea|european union|eu)\b", re.IGNORECASE)
 WORKERS = 12
 #: Requests in flight to one ATS. These are free endpoints: be a polite guest.
 PER_HOST = 3
-#: SmartRecruiters pages by 100, per country.
-_MAX_PAGES = 10
+#: SmartRecruiters pages by 100, per country. Only a guard against a listing that
+#: never ends: the most any employer had in one country was 426 (December 2026).
+_MAX_PAGES = 50
 #: It sends "nl"; a name reads better and is what the places seed knows.
 _COUNTRY_NAMES = {
     "nl": "Netherlands",
@@ -61,6 +62,10 @@ _COUNTRY_NAMES = {
     "ie": "Ireland",
     "de": "Germany",
 }
+
+
+#: Some boards call themselves "Rubrik Job Board", which no other source does.
+_BOARD_WORDS = re.compile(r"\s+(job board|careers)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -104,7 +109,7 @@ def pick_site(sites: Iterable[str | None]) -> tuple[str, str | None] | None:
     "Belfast" is not. A role open to all of Europe counts only when no site
     names a country, and it has no country.
     """
-    split = [s.strip() for x in sites if x for s in re.split(r"[;|]|\bor\b", x) if s.strip()]
+    split = [s.strip() for x in sites if x for s in re.split(r"[;|/]|\bor\b", x) if s.strip()]
     for site in split:
         country = country_of(site)
         if country in MARKETS:
@@ -178,15 +183,26 @@ class AtsScraper(BaseScraper):
         """Every role to keep from one board, or None when it could not be read."""
         try:
             kept: list[JobPosting] = []
-            seen: set[str] = set()
+            unread = 0
+            # A job listed once per site counts once per country: the Berlin and
+            # the Amsterdam copy are two roles to whoever filters by country.
+            seen: set[tuple[str, str | None]] = set()
             for opening in self._readers[employer.ats](employer.board):
-                key = opening.job_key or opening.id
-                if key in seen:
+                site = self._wanted(opening)
+                key = (opening.job_key or opening.id, site[1] if site else None)
+                if site is None or key in seen:
                     continue
-                posting = self._to_posting(employer, opening)
-                if posting is not None:
-                    seen.add(key)
-                    kept.append(posting)
+                try:
+                    text = opening.description
+                    text = text() if callable(text) else text
+                except Exception as exc:  # closed between the list and its page
+                    log.warning("ats.opening.failed", url=opening.url, error=str(exc)[:200])
+                    unread += 1
+                    continue
+                seen.add(key)
+                kept.append(self._to_posting(employer, opening, site, text))
+            if unread and not kept:
+                raise RuntimeError(f"none of {unread} adverts could be read")
             return employer, kept
         except Exception as exc:  # one board gone must not cost the others
             log.warning(
@@ -194,20 +210,27 @@ class AtsScraper(BaseScraper):
             )
             return employer, None
 
-    def _to_posting(self, employer: Employer, opening: Opening) -> JobPosting | None:
+    @staticmethod
+    def _wanted(opening: Opening) -> tuple[str, str | None] | None:
+        """The site to keep this opening for, or None when it is not for us."""
         if not opening.id or not opening.url or not is_target_role(opening.title):
             return None
-        site = pick_site(opening.sites)
-        if site is None:
-            return None
+        return pick_site(opening.sites)
+
+    def _to_posting(
+        self,
+        employer: Employer,
+        opening: Opening,
+        site: tuple[str, str | None],
+        text: str | None,
+    ) -> JobPosting:
         location, country = site
-        text = opening.description() if callable(opening.description) else opening.description
         return self.build_posting(
             source_job_id=f"{employer.ats}:{employer.board}:{opening.id}",
             source_url=opening.url,
             apply_url=opening.apply_url,
             title=opening.title.strip(),
-            company_name=(opening.company or employer.name).strip(),
+            company_name=_BOARD_WORDS.sub("", (opening.company or employer.name).strip()),
             description_raw=text or None,
             location_raw=location,
             country_code=country,
@@ -226,11 +249,7 @@ class AtsScraper(BaseScraper):
     def _xml(self, ats: str, url: str, **params: Any) -> ET.Element:
         with self._gates[ats]:
             text = self.http.get_text(url, params=params or None)
-        # No feed on the list declares a document type. Refusing one closes the
-        # door on entity-expansion attacks, which the standard parser allows.
-        if "<!DOCTYPE" in text[:1000].upper():
-            raise ValueError("unexpected DOCTYPE in feed")
-        return ET.fromstring(text.encode("utf-8"))
+        return ET.fromstring(text.encode("utf-8"), ET.XMLParser(target=_NoDoctype()))
 
     # -- one reader per ATS -------------------------------------------------
     def _greenhouse(self, board: str) -> list[Opening]:
@@ -274,7 +293,10 @@ class AtsScraper(BaseScraper):
             url=j.get("jobUrl") or "",
             apply_url=j.get("applyUrl"),
             sites=[
-                _join_place(j.get("location"), address.get("addressCountry")),
+                # The country belongs to one place, not to a list of them.
+                j.get("location")
+                if re.search(r"[;|/]", j.get("location") or "")
+                else _join_place(j.get("location"), address.get("addressCountry")),
                 *(s.get("location") for s in j.get("secondaryLocations") or []),
             ],
             description=j.get("descriptionHtml") or j.get("descriptionPlain"),
@@ -408,7 +430,7 @@ class AtsScraper(BaseScraper):
         if root.tag != "workzag-jobs":
             raise ValueError("not a Personio feed")
         english: dict[str | None, ET.Element] = {}
-        if any(p.find(".//jobDescription") is None for p in root.iter("position")):
+        if any(not _has_text(p) for p in root.iter("position")):
             feed = self._xml("personio", url, language="en")
             english = {p.findtext("id"): p for p in feed.iter("position")}
         out = []
@@ -416,8 +438,9 @@ class AtsScraper(BaseScraper):
             job = (p.findtext("id") or "").strip()
             sections = [
                 f"<h3>{(d.findtext('name') or '').strip()}</h3>{d.findtext('value') or ''}"
-                for source in (p, english.get(p.findtext("id"), p))
-                for d in source.iter("jobDescription")
+                for d in (p if _has_text(p) else english.get(p.findtext("id"), p)).iter(
+                    "jobDescription"
+                )
             ]
             out.append(
                 Opening(
@@ -425,7 +448,7 @@ class AtsScraper(BaseScraper):
                     title=p.findtext("name") or "",
                     url=f"https://{board}.jobs.personio.de/job/{job}",
                     sites=[o.text for o in p.iter("office")],
-                    description=_join(dict.fromkeys(sections)),
+                    description=_join(sections),
                     posted_at=parse_iso_dt((p.findtext("createdAt") or "").strip()),
                     employment_type=p.findtext("employmentType"),
                     payload={c.tag: c.text for c in p if len(c) == 0},
@@ -464,6 +487,20 @@ def _join_place(*parts: str | None) -> str | None:
     """'Madrid' + 'Spain' -> 'Madrid, Spain', without repeating a part."""
     kept = [p.strip() for p in parts if p and p.strip()]
     return ", ".join(dict.fromkeys(kept)) or None
+
+
+def _has_text(position: ET.Element) -> bool:
+    return any((d.findtext("value") or "").strip() for d in position.iter("jobDescription"))
+
+
+class _NoDoctype(ET.TreeBuilder):
+    """Refuses a feed that declares a document type, wherever it does.
+
+    No feed on the list has one, and it is what entity-expansion attacks need.
+    """
+
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
+        raise ValueError("unexpected DOCTYPE in feed")
 
 
 def _tag(element: ET.Element) -> str:

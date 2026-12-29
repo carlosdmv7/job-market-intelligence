@@ -17,6 +17,8 @@ from pathlib import Path
 
 SEED = Path(__file__).resolve().parents[2] / "dbt" / "jmi" / "seeds" / "places.csv"
 _KINDS = ("country", "region", "city")
+#: Letters of their own, not accented ones, so NFD leaves them whole.
+_LETTERS = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "ß": "ss"})
 
 
 @cache
@@ -26,8 +28,9 @@ def _places() -> dict[str, tuple[int, str]]:
 
 
 def _words(text: str) -> str:
+    plain = text.lower().translate(_LETTERS)
     ascii_text = "".join(
-        c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c)
+        c for c in unicodedata.normalize("NFD", plain) if not unicodedata.combining(c)
     )
     return f" {re.sub(r'[^a-z0-9]+', ' ', ascii_text).strip()} "
 

@@ -76,6 +76,8 @@ def _scrape(answers: dict, *employers: Employer, limit: int = 100):
     ("sites", "expected"),
     [
         (["Dublin, Ireland"], ("Dublin, Ireland", "IE")),
+        (["Remote - UK / IE"], ("IE", "IE")),
+        (["Zurich / Berlin"], ("Berlin", "DE")),
         (["London; Dublin"], ("Dublin", "IE")),  # the role can be held from Ireland
         (["Belfast; Dublin"], ("Dublin", "IE")),
         (["Belfast, Northern Ireland"], None),  # the UK
@@ -128,6 +130,14 @@ def test_ashby_reads_secondary_locations():
     job = _ashby(location="London", address={}, secondaryLocations=[{"location": "Dublin"}])
     [p], _ = _scrape({"/wayflyer": {"jobs": [job]}}, ASHBY)
     assert p.location_raw == "Dublin"
+
+
+def test_ashby_country_is_not_pinned_on_the_last_of_several_places():
+    job = _ashby(
+        location="London; Dublin", address={"postalAddress": {"addressCountry": "United Kingdom"}}
+    )
+    [p], _ = _scrape({"/wayflyer": {"jobs": [job]}}, ASHBY)
+    assert p.country_code == "IE"
 
 
 def test_lever():
@@ -225,6 +235,44 @@ def test_personio_fills_a_missing_text_from_the_english_feed():
     assert p.source_url == "https://macaw.jobs.personio.de/job/9"
 
 
+def test_personio_does_not_mix_languages_when_another_job_lacks_text():
+    def position(job, text):
+        body = f"<jobDescription><name>T</name><value>{text}</value></jobDescription>"
+        return (
+            f"<position><id>{job}</id><office>Utrecht</office><name>Data Engineer</name>"
+            f"<jobDescriptions>{body if text else ''}</jobDescriptions></position>"
+        )
+
+    def feed(params):
+        english = params.get("language") == "en"
+        jobs = position(1, "ours" if english else "onze") + position(2, "two" if english else "")
+        return f"<workzag-jobs>{jobs}</workzag-jobs>"
+
+    kept, _ = _scrape({"macaw.jobs.personio.de": feed}, Employer("personio", "macaw", "Macaw"))
+    assert [p.description_raw for p in kept] == ["<h3>T</h3>onze", "<h3>T</h3>two"]
+
+
+def test_one_unreadable_advert_does_not_cost_the_employer_its_others():
+    def listing(params):
+        place = {"city": "Utrecht", "country": "nl"}
+        jobs = [{"id": i, "name": "Data Engineer", "location": place} for i in ("1", "2")]
+        jobs = jobs if params["country"] == "nl" else []
+        return {"totalFound": len(jobs), "content": jobs}
+
+    detail = {"jobAd": {"sections": {"q": {"title": "You", "text": "SQL"}}}}
+    employer = Employer("smartrecruiters", "veolia", "Veolia")
+    kept, _ = _scrape({"/postings": listing, "/postings/2": detail}, employer)
+    # "/postings/1" answers with the listing's KeyError, as a broken page would.
+    assert [p.source_job_id for p in kept] == ["smartrecruiters:veolia:2"]
+
+
+def test_a_board_name_is_not_part_of_the_company():
+    [p], _ = _scrape(
+        {"/intercom/": {"jobs": [_greenhouse(company_name="Rubrik Job Board")]}}, GREENHOUSE
+    )
+    assert p.company_name == "Rubrik"
+
+
 def test_teamtailor():
     feed = """<rss xmlns:tt="https://teamtailor.com/locations"><channel><item>
       <title>Data Engineer</title><description>&lt;p&gt;SQL&lt;/p&gt;</description>
@@ -240,6 +288,8 @@ def test_teamtailor():
 
 def test_a_feed_with_a_document_type_is_refused():
     bomb = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><rss>&a;</rss>'
+    # A long comment first must not hide it.
+    bomb = bomb.replace("<!DOCTYPE", f"<!-- {'x' * 2000} --><!DOCTYPE")
     ok = {"/wayflyer": {"jobs": []}, "/intercom/": {"jobs": []}}
     kept, _ = _scrape(
         {**ok, "bad.teamtailor.com": bomb}, Employer("teamtailor", "bad", "Bad"), ASHBY, GREENHOUSE
@@ -292,9 +342,20 @@ def test_one_copy_is_kept_of_a_job_listed_once_per_site():
     assert [p.source_job_id for p in kept] == ["greenhouse:intercom:1", "greenhouse:intercom:3"]
 
 
+def test_a_job_open_in_two_countries_is_kept_in_both():
+    copies = [
+        _greenhouse(id=1, internal_job_id=77, location={"name": "Berlin, Germany"}),
+        _greenhouse(id=2, internal_job_id=77, location={"name": "Amsterdam, Netherlands"}),
+        _greenhouse(id=3, internal_job_id=77, location={"name": "Munich, Germany"}),
+    ]
+    kept, _ = _scrape({"/intercom/": {"jobs": copies}}, GREENHOUSE)
+    assert [p.country_code for p in kept] == ["DE", "NL"]
+
+
 def test_every_board_in_the_seed_has_a_reader_and_a_name():
     employers = load_employers()
     readers = AtsScraper(Settings())._readers
     assert len({(e.ats, e.board.lower()) for e in employers}) == len(employers) > 200
     assert {e.ats for e in employers} <= set(readers)
     assert all(e.name.strip() for e in employers)
+    assert not [e for e in employers if "sandbox" in e.name.lower()]

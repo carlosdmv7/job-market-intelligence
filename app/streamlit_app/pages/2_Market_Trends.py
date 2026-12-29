@@ -152,7 +152,6 @@ stacks = run_df(
     with read as (
         select country_code, technologies from marts.FT_JOB_POSTING
         where {SCOPE} and country_code in ({ui.COMPARED_MARKETS}) and len(technologies) > 0
-          and {ui.market_wide()}
     ),
     markets as (
         select country_code from read group by 1 having count(*) >= {MIN_READ_PER_MARKET}
