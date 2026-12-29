@@ -17,13 +17,16 @@ with locations as (
     where nullif(trim(location_raw), '') is not null
 ),
 
--- Lower case, no accents, single spaces, and a space at each end so a name can
+-- Lower case, no accents (ł, ø, đ and ß are letters of their own, so
+-- strip_accents leaves them), single spaces, and a space at each end so a name can
 -- only match as a whole word: "Essen" is not in "Hessen".
 normalized as (
     select
         location_raw,
-        ' ' || trim(regexp_replace(strip_accents(lower(location_raw)), '[^a-z0-9]+', ' ', 'g')) || ' '
-            as place_text
+        ' ' || trim(regexp_replace(
+            replace(translate(strip_accents(lower(location_raw)), 'łøđ', 'lod'), 'ß', 'ss'),
+            '[^a-z0-9]+', ' ', 'g'
+        )) || ' ' as place_text
     from locations
 ),
 

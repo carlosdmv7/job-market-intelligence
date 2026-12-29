@@ -122,7 +122,7 @@ with mix_col:
         with mentions as (
             select country_code, unnest(technologies) as tech
             from marts.FT_JOB_POSTING
-            where {LIVE} and country_code is not null and {ui.market_wide()}
+            where {LIVE} and country_code in ({ui.COMPARED_MARKETS}) and {ui.market_wide()}
         ),
         mix as (
             select country_code, tech, count(*) as mentions,
@@ -140,7 +140,7 @@ with mix_col:
         order = run_df(
             f"""
             select country_code, count(*) as n from marts.FT_JOB_POSTING
-            where {LIVE} and country_code is not null and {ui.market_wide()}
+            where {LIVE} and country_code in ({ui.COMPARED_MARKETS}) and {ui.market_wide()}
             group by 1 order by n desc
             """
         )["country_code"].tolist()

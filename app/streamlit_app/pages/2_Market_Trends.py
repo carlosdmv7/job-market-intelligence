@@ -151,7 +151,7 @@ stacks = run_df(
     f"""
     with read as (
         select country_code, technologies from marts.FT_JOB_POSTING
-        where {SCOPE} and country_code is not null and len(technologies) > 0
+        where {SCOPE} and country_code in ({ui.COMPARED_MARKETS}) and len(technologies) > 0
           and {ui.market_wide()}
     ),
     markets as (
@@ -288,7 +288,8 @@ else:
         f"""
         select date_key, country_code, count(*) as open_roles
         from marts.FT_JOB_SNAPSHOT_DAILY
-        where is_target_role and {ui.market_wide()}
+        where is_target_role and country_code in ({ui.COMPARED_MARKETS})
+          and {ui.market_wide()}
         group by 1, 2 order by date_key
         """
     )
