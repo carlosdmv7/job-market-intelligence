@@ -19,7 +19,7 @@ plain as (
     select
         content_hash,
         trim(regexp_replace(
-            coalesce(title, '') || '. ' || replace(replace(
+            coalesce(title, '') || '. ' || regexp_replace(replace(regexp_replace(
                 -- Some boards escape their markup, so it is unescaped before the
                 -- tags go. A tag starts with a letter: "<200 ms" is text.
                 regexp_replace(
@@ -27,7 +27,10 @@ plain as (
                         '&amp;', '&'), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'),
                     '</?[A-Za-z][^>]*>', ' ', 'g'
                 ),
-                '&nbsp;', ' '), '&#39;', ''''),
+                -- What is left: apostrophes, an "&" escaped twice, and the rest,
+                -- which is spacing and bullets.
+                '&(#39|#x27|apos|rsquo);', '''', 'gi'), '&amp;', '&'),
+                '&(#x?[0-9a-fA-F]+|[a-zA-Z]+);', ' ', 'g'),
             '\s+', ' ', 'g'
         )) as advert_text
     from adverts

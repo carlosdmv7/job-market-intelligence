@@ -316,10 +316,21 @@ agentic,ai-agents,any case
 agentic ai,ai-agents,any case
 prompt engineering,prompt-engineering,any case
 machine learning,machine-learning,any case
+maschinelles lernen,machine-learning,any case
+machinelles lernen,machine-learning,any case
+maskininlärning,machine-learning,any case
+aprendizaje automático,machine-learning,any case
+apprentissage automatique,machine-learning,any case
 deep learning,deep-learning,any case
+aprendizaje profundo,deep-learning,any case
 generative ai,generative-ai,any case
 genai,generative-ai,any case
 gen ai,generative-ai,any case
+generative ki,generative-ai,any case
+generativ ai,generative-ai,any case
+ia generativa,generative-ai,any case
+ia générative,generative-ai,any case
+generatieve ai,generative-ai,any case
 NLP,nlp,as written
 natural language processing,nlp,any case
 computer vision,computer-vision,any case
@@ -336,11 +347,25 @@ dimensional modeling,data-modeling,any case
 dimensional modelling,data-modeling,any case
 kimball,data-modeling,any case
 star schema,data-modeling,any case
+datamodellering,data-modeling,any case
+datenmodellierung,data-modeling,any case
+datenmodelle,data-modeling,any case
+datamodellen,data-modeling,any case
+datamodeller,data-modeling,any case
+modelado de datos,data-modeling,any case
+modelización de datos,data-modeling,any case
+modélisation de données,data-modeling,any case
+modélisation des données,data-modeling,any case
 data warehouse,data-warehousing,any case
 data warehouses,data-warehousing,any case
 data warehousing,data-warehousing,any case
 datawarehouse,data-warehousing,any case
 DWH,data-warehousing,as written
+datalager,data-warehousing,any case
+data-warehouse-systeme,data-warehousing,any case
+entrepôt de données,data-warehousing,any case
+entrepôts de données,data-warehousing,any case
+almacén de datos,data-warehousing,any case
 lakehouse,data-lakehouse,any case
 data lakehouse,data-lakehouse,any case
 data lake,data-lake,any case
@@ -348,13 +373,33 @@ data lakes,data-lake,any case
 datalake,data-lake,any case
 data mesh,data-mesh,any case
 data governance,data-governance,any case
+gobierno del dato,data-governance,any case
+gobierno de datos,data-governance,any case
+gouvernance des données,data-governance,any case
 data quality,data-quality,any case
+datenqualität,data-quality,any case
+datakvalitet,data-quality,any case
+datakwaliteit,data-quality,any case
+calidad de datos,data-quality,any case
+calidad del dato,data-quality,any case
+calidad de los datos,data-quality,any case
+qualité des données,data-quality,any case
 data visualization,data-visualization,any case
 data visualisation,data-visualization,any case
+datenvisualisierung,data-visualization,any case
+datavisualisering,data-visualization,any case
+datavisualisatie,data-visualization,any case
+visualización de datos,data-visualization,any case
+visualisation de données,data-visualization,any case
+visualisation des données,data-visualization,any case
 statistics,statistics,any case
 statistical modeling,statistics,any case
 statistical modelling,statistics,any case
 statistical analysis,statistics,any case
+statistik,statistics,any case
+statistiek,statistics,any case
+estadística,statistics,any case
+statistiques,statistics,any case
 forecasting,forecasting,any case
 a/b testing,a-b-testing,any case
 a/b tests,a-b-testing,any case

@@ -28,7 +28,7 @@ unit_tests:
     given:
       - input: ref('stg_job_postings')
         rows:
-          - {content_hash: a, title: Data Engineer, description_raw: "<ul><li>dbt</li><li>R&amp;D</li></ul>&amp;nbsp;now"}
+          - {content_hash: a, title: Data Engineer, description_raw: "<ul><li>dbt</li><li>R&amp;D</li></ul>&amp;nbsp;now&#xa0;you&#39;re in"}
           - {content_hash: b, title: Data Engineer, description_raw: "&lt;p class=&quot;x&quot;&gt;SQL&lt;/p&gt; in < 200 ms"}
       - input: ref('int_job_postings_deduplicated')
         rows:
@@ -36,7 +36,7 @@ unit_tests:
           - {content_hash: b, title: Data Engineer}
     expect:
       rows:
-        - {content_hash: a, advert_text: "Data Engineer. dbt R&D now"}
+        - {content_hash: a, advert_text: "Data Engineer. dbt R&D now you're in"}
         - {content_hash: b, advert_text: "Data Engineer. SQL in < 200 ms"}
   - name: a_reposted_job_is_still_open
     description: >
