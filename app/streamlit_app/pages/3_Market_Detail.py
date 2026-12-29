@@ -56,7 +56,7 @@ if markets.empty:
     st.stop()
 
 codes = markets["code"].tolist()
-labels = {c: ("🌍 Remote / global" if c == "REMOTE" else ui.market_label(c)) for c in codes}
+labels = {c: (ui.NO_COUNTRY if c == "REMOTE" else ui.market_label(c)) for c in codes}
 # ?market=IE opens the page on that market — the Overview links Ireland here —
 # and the URL follows the pick, so any market's page can be shared.
 wanted = st.query_params.get("market")

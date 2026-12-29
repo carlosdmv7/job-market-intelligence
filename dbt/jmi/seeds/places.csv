@@ -1,0 +1,402 @@
+place,country_code,kind
+uae,AE,country
+united arab emirates,AE,country
+argentina,AR,country
+austria,AT,country
+osterreich,AT,country
+australia,AU,country
+belgie,BE,country
+belgien,BE,country
+belgique,BE,country
+belgium,BE,country
+bulgaria,BG,country
+brasil,BR,country
+brazil,BR,country
+canada,CA,country
+che,CH,country
+schweiz,CH,country
+suisse,CH,country
+svizzera,CH,country
+switzerland,CH,country
+china,CN,country
+colombia,CO,country
+cyprus,CY,country
+czech republic,CZ,country
+czechia,CZ,country
+alemania,DE,country
+deu,DE,country
+deutschland,DE,country
+ger,DE,country
+germany,DE,country
+danmark,DK,country
+denmark,DK,country
+estonia,EE,country
+egypt,EG,country
+esp,ES,country
+espana,ES,country
+spain,ES,country
+finland,FI,country
+suomi,FI,country
+fra,FR,country
+france,FR,country
+frankreich,FR,country
+england,GB,country
+gb,GB,country
+gbr,GB,country
+great britain,GB,country
+northern ireland,GB,country
+scotland,GB,country
+uk,GB,country
+united kingdom,GB,country
+verenigd koninkrijk,GB,country
+wales,GB,country
+greece,GR,country
+hong kong,HK,country
+croatia,HR,country
+hungary,HU,country
+ie,IE,country
+ireland,IE,country
+irl,IE,country
+israel,IL,country
+india,IN,country
+italia,IT,country
+italien,IT,country
+italy,IT,country
+japan,JP,country
+lithuania,LT,country
+luxembourg,LU,country
+latvia,LV,country
+malta,MT,country
+mexico,MX,country
+holland,NL,country
+nederland,NL,country
+netherlands,NL,country
+nl,NL,country
+nld,NL,country
+the netherlands,NL,country
+norge,NO,country
+norway,NO,country
+new zealand,NZ,country
+philippines,PH,country
+poland,PL,country
+polska,PL,country
+portugal,PT,country
+romania,RO,country
+serbia,RS,country
+sverige,SE,country
+swe,SE,country
+sweden,SE,country
+singapore,SG,country
+slovenia,SI,country
+slovakia,SK,country
+turkey,TR,country
+turkiye,TR,country
+ukraine,UA,country
+u s,US,country
+united states,US,country
+us,US,country
+usa,US,country
+venezuela,VE,country
+south africa,ZA,country
+vaud,CH,region
+baden wurttemberg,DE,region
+bavaria,DE,region
+bayern,DE,region
+hessen,DE,region
+niedersachsen,DE,region
+nordrhein westfalen,DE,region
+north rhine westphalia,DE,region
+sachsen,DE,region
+saxony anhalt,DE,region
+andalucia,ES,region
+catalonia,ES,region
+cataluna,ES,region
+catalunya,ES,region
+comunidad de madrid,ES,region
+comunidad valenciana,ES,region
+pais vasco,ES,region
+auvergne rhone alpes,FR,region
+bretagne,FR,region
+hauts de france,FR,region
+ile de france,FR,region
+nouvelle aquitaine,FR,region
+occitanie,FR,region
+pays de la loire,FR,region
+berkshire,GB,region
+greater london,GB,region
+kent,GB,region
+surrey,GB,region
+flevoland,NL,region
+gelderland,NL,region
+noord brabant,NL,region
+noord holland,NL,region
+north holland,NL,region
+overijssel,NL,region
+south holland,NL,region
+zuid holland,NL,region
+skane,SE,region
+vastra gotaland,SE,region
+ca,US,region
+montreal ca,CA,region
+toronto ca,CA,region
+vancouver ca,CA,region
+dublin ga,US,region
+dublin georgia,US,region
+california,US,region
+colorado,US,region
+florida,US,region
+illinois,US,region
+ma,US,region
+massachusetts,US,region
+new york,US,region
+north carolina,US,region
+ny,US,region
+nyc,US,region
+oh,US,region
+ohio,US,region
+texas,US,region
+tx,US,region
+va,US,region
+virginia,US,region
+washington,US,region
+graz,AT,city
+linz,AT,city
+salzburg,AT,city
+vienna,AT,city
+wien,AT,city
+melbourne,AU,city
+sydney,AU,city
+antwerp,BE,city
+antwerpen,BE,city
+brussel,BE,city
+brussels,BE,city
+bruxelles,BE,city
+gent,BE,city
+ghent,BE,city
+leuven,BE,city
+sofia,BG,city
+montreal,CA,city
+toronto,CA,city
+vancouver,CA,city
+baar,CH,city
+basel,CH,city
+bern,CH,city
+dubendorf,CH,city
+ermatingen,CH,city
+geneva,CH,city
+geneve,CH,city
+lausanne,CH,city
+lucerne,CH,city
+lugano,CH,city
+luzern,CH,city
+mendrisio,CH,city
+schlieren,CH,city
+st gallen,CH,city
+winterthur,CH,city
+zug,CH,city
+zurich,CH,city
+brno,CZ,city
+prague,CZ,city
+praha,CZ,city
+aachen,DE,city
+berlin,DE,city
+bochum,DE,city
+bonn,DE,city
+bremen,DE,city
+cologne,DE,city
+darmstadt,DE,city
+dingolfing,DE,city
+dorsten,DE,city
+dortmund,DE,city
+dresden,DE,city
+duisburg,DE,city
+dusseldorf,DE,city
+essen,DE,city
+frankfurt,DE,city
+frechen,DE,city
+garching,DE,city
+gilching,DE,city
+hamburg,DE,city
+hanau,DE,city
+hannover,DE,city
+hanover,DE,city
+heidelberg,DE,city
+karlsruhe,DE,city
+kassel,DE,city
+koln,DE,city
+kronberg,DE,city
+landau an der isar,DE,city
+leipzig,DE,city
+leonberg,DE,city
+magdeburg,DE,city
+mainz,DE,city
+mannheim,DE,city
+munchen,DE,city
+munich,DE,city
+nuremberg,DE,city
+nurnberg,DE,city
+offenburg,DE,city
+oldenburg,DE,city
+parsdorf,DE,city
+potsdam,DE,city
+ratingen,DE,city
+stuttgart,DE,city
+tubingen,DE,city
+ulm,DE,city
+unterschleissheim,DE,city
+walldorf,DE,city
+wuppertal,DE,city
+aarhus,DK,city
+copenhagen,DK,city
+kobenhavn,DK,city
+tallinn,EE,city
+alicante,ES,city
+barcelona,ES,city
+bilbao,ES,city
+granada,ES,city
+madrid,ES,city
+malaga,ES,city
+murcia,ES,city
+palma,ES,city
+san sebastian,ES,city
+sevilla,ES,city
+seville,ES,city
+valencia,ES,city
+valladolid,ES,city
+vigo,ES,city
+zaragoza,ES,city
+espoo,FI,city
+helsinki,FI,city
+anglet,FR,city
+bordeaux,FR,city
+boulogne billancourt,FR,city
+fontenay sous bois,FR,city
+grenoble,FR,city
+issy les moulineaux,FR,city
+ivry sur seine,FR,city
+lille,FR,city
+lyon,FR,city
+marseille,FR,city
+montpellier,FR,city
+montrouge,FR,city
+nantes,FR,city
+nice,FR,city
+paris,FR,city
+rennes,FR,city
+saint denis,FR,city
+sophia antipolis,FR,city
+strasbourg,FR,city
+toulouse,FR,city
+villejuif,FR,city
+villeneuve d ascq,FR,city
+aberdeen,GB,city
+abingdon,GB,city
+belfast,GB,city
+birmingham,GB,city
+brighton,GB,city
+bristol,GB,city
+broughton,GB,city
+cambridge,GB,city
+cardiff,GB,city
+cheltenham,GB,city
+dundee,GB,city
+edinburgh,GB,city
+glasgow,GB,city
+hatfield,GB,city
+leeds,GB,city
+liverpool,GB,city
+london,GB,city
+manchester,GB,city
+newcastle,GB,city
+nottingham,GB,city
+oxford,GB,city
+raf mildenhall,GB,city
+reading,GB,city
+sheffield,GB,city
+solihull,GB,city
+southampton,GB,city
+athens,GR,city
+zagreb,HR,city
+budapest,HU,city
+cork,IE,city
+dublin,IE,city
+galway,IE,city
+limerick,IE,city
+waterford,IE,city
+tel aviv,IL,city
+bangalore,IN,city
+bengaluru,IN,city
+hyderabad,IN,city
+bologna,IT,city
+milan,IT,city
+milano,IT,city
+roma,IT,city
+rome,IT,city
+torino,IT,city
+turin,IT,city
+vilnius,LT,city
+riga,LV,city
+almere,NL,city
+amersfoort,NL,city
+amstelveen,NL,city
+amsterdam,NL,city
+apeldoorn,NL,city
+arnhem,NL,city
+breda,NL,city
+delft,NL,city
+den bosch,NL,city
+den haag,NL,city
+eindhoven,NL,city
+enschede,NL,city
+gouda,NL,city
+groningen,NL,city
+haarlem,NL,city
+hilversum,NL,city
+hoofddorp,NL,city
+leiden,NL,city
+maastricht,NL,city
+nijmegen,NL,city
+ridderkerk,NL,city
+rotterdam,NL,city
+s hertogenbosch,NL,city
+schiphol,NL,city
+schiphol rijk,NL,city
+the hague,NL,city
+tilburg,NL,city
+utrecht,NL,city
+veldhoven,NL,city
+zoetermeer,NL,city
+zwolle,NL,city
+bergen,NO,city
+oslo,NO,city
+gdansk,PL,city
+krakow,PL,city
+lodz,PL,city
+poznan,PL,city
+warsaw,PL,city
+warszawa,PL,city
+wroclaw,PL,city
+braga,PT,city
+lisboa,PT,city
+lisbon,PT,city
+porto,PT,city
+bucharest,RO,city
+cluj,RO,city
+belgrade,RS,city
+goteborg,SE,city
+gothenburg,SE,city
+helsingborg,SE,city
+linkoping,SE,city
+lund,SE,city
+malmo,SE,city
+orebro,SE,city
+solna,SE,city
+stockholm,SE,city
+uppsala,SE,city
+vasteras,SE,city
+austin,US,city
+boston,US,city
+chicago,US,city
+denver,US,city
+san francisco,US,city
+seattle,US,city

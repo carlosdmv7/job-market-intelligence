@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     import pandas as pd
 
 __all__ = [
+    "COMPARED_MARKETS",
     "IRELAND_NOTE",
     "MARKETS",
     "SPONSORSHIP_SQL",
@@ -110,6 +111,25 @@ MARKETS = {
     "IE": "🇮🇪 Ireland",
 }
 
+#: SQL list of the markets that can be set side by side. A country that only turns
+#: up in a board's location text has a handful of roles, and one ad would read as
+#: a market. Ireland is left out for the reason in ``market_wide``.
+COMPARED_MARKETS = ", ".join(f"'{code}'" for code in MARKETS if code != "IE")
+
+#: Countries that reach the app only through a board's location text.
+_OTHER_COUNTRIES = {
+    "GB": "United Kingdom",
+    "FR": "France",
+    "CH": "Switzerland",
+    "AT": "Austria",
+    "BE": "Belgium",
+    "US": "United States",
+}
+
+#: No country in the ad: "Remote", "Europe", or no location at all. It does not
+#: say "global", because most of these never claim to be.
+NO_COUNTRY = "🌍 Remote or not stated"
+
 
 #: Seniority as the LLM read it, in career order. "unknown" is a posting that
 #: does not say — almost half of them — so it is its own choice, not dropped.
@@ -167,12 +187,13 @@ def market_label(country_code: str | None) -> str:
     import pandas as pd
 
     if country_code is None or (pd.api.types.is_scalar(country_code) and pd.isna(country_code)):
-        return "🌍 Remote / global"
+        return NO_COUNTRY
     code = str(country_code)
     if code in MARKETS:
         return MARKETS[code]
     emoji = flag(code)
-    return f"{emoji} {code}" if emoji else code
+    name = _OTHER_COUNTRIES.get(code, code)
+    return f"{emoji} {name}" if emoji else name
 
 
 # --- text that did not come from this repo -----------------------------------

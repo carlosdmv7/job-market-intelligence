@@ -209,7 +209,7 @@ require_marts("marts.FT_JOB_POSTING", missing="No marts yet — run the pipeline
 cov = run_df(
     """
     select
-        coalesce(country_code, 'Remote/global')                    as market,
+        coalesce(country_code, 'Not stated')                    as market,
         count(*)                                                   as open_roles,
         count(*) filter (where is_enriched)                        as enriched,
         round(100.0 * count(*) filter (where is_enriched)
