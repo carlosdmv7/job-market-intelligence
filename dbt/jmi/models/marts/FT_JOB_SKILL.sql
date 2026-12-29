@@ -35,7 +35,7 @@ read_by_model as (
         select content_hash, unnest(technologies) as technology
         from {{ ref('stg_job_enrichment') }}
     ) e
-    join aliases a on a.alias_words_lower = lower({{ jmi_words('e.technology') }})
+    join aliases a on {{ jmi_names_skill('e.technology', 'a') }}
 ),
 
 named as (
@@ -71,7 +71,8 @@ located as (
     select
         *,
         regexp_extract(
-            advert_text,
+            -- The added space gives a name at the very end a sign after it too.
+            advert_text || ' ',
             case when match = 'any case' then '(?i)' else '' end
             || '(?:^|[^\p{L}\p{N}+#])'
             || replace(replace(trim({{ jmi_words('alias') }}), '+', '\+'), ' ', '[^\p{L}\p{N}+#]+')
@@ -83,8 +84,8 @@ located as (
 windowed as (
     select
         *,
-        greatest(strpos(advert_text, found) - 80, 1) as quote_from,
-        strpos(advert_text, found) + length(found) + 80 as quote_to
+        strpos(advert_text || ' ', found) as found_at,
+        greatest(strpos(advert_text || ' ', found) - 80, 1) as quote_from
     from located
 )
 
@@ -94,11 +95,18 @@ select
     content_hash,
     skill_key,
     alias as matched_alias,
-    -- About 80 characters either side, without the words cut at the ends.
-    trim(regexp_replace(regexp_replace(
-        substr(advert_text, quote_from, quote_to - quote_from),
-        case when quote_from > 1 then '^\S*\s' else '^' end, ''),
-        case when quote_to <= length(advert_text) then '\s\S*$' else '$' end, ''
-    )) as quote,
+    -- About 80 characters either side. The words cut at the ends are dropped from
+    -- each side on its own, so the name itself always stays.
+    trim(
+        regexp_replace(
+            substr(advert_text, quote_from, found_at - quote_from),
+            case when quote_from > 1 then '^\S*\s' else '^' end, ''
+        )
+        || found
+        || regexp_replace(
+            substr(advert_text, found_at + length(found), 80),
+            case when found_at + length(found) + 80 <= length(advert_text) then '\s\S*$' else '$' end, ''
+        )
+    ) as quote,
     is_named_by_model
 from windowed

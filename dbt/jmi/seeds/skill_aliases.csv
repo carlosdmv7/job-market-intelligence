@@ -13,7 +13,7 @@ SQL R,r,as written
 R SQL,r,as written
 rstudio,r,any case
 tidyverse,r,any case
-scala,scala,any case
+Scala,scala,as written
 java,java,any case
 javascript,javascript,any case
 typescript,typescript,any case
@@ -33,7 +33,7 @@ shell scripting,bash,any case
 powershell,powershell,any case
 matlab,matlab,any case
 Julia,julia,needs llm
-SAS,sas,as written
+SAS,sas,needs llm
 spss,spss,any case
 DAX,dax,as written
 abap,abap,any case
@@ -133,7 +133,8 @@ step functions,aws-step-functions,any case
 argo workflows,argo-workflows,any case
 kestra,kestra,any case
 kafka,kafka,any case
-flink,flink,any case
+Flink,flink,as written
+apache flink,flink,any case
 kinesis,kinesis,any case
 pub/sub,pub-sub,any case
 pubsub,pub-sub,any case
@@ -227,9 +228,11 @@ azure openai,azure-openai,any case
 ai foundry,azure-ai-foundry,any case
 azure ai studio,azure-ai-foundry,any case
 anthropic,anthropic-claude,any case
-Claude,anthropic-claude,as written
+claude code,anthropic-claude,any case
+claude ai,anthropic-claude,any case
+Claude,anthropic-claude,needs llm
 Gemini,google-gemini,as written
-bedrock,amazon-bedrock,any case
+Bedrock,amazon-bedrock,as written
 snowflake cortex,snowflake-cortex,any case
 MCP,mcp,as written
 model context protocol,mcp,any case
@@ -277,8 +280,9 @@ Flask,flask,as written
 django,django,any case
 React,react,as written
 Angular,angular,as written
-vue,vue,any case
+Vue,vue,needs llm
 vue.js,vue,any case
+vuejs,vue,any case
 next.js,next-js,any case
 nextjs,next-js,any case
 node.js,node-js,any case
@@ -306,7 +310,7 @@ datahub,datahub,any case
 celonis,celonis,any case
 sharepoint,sharepoint,any case
 collibra,collibra,any case
-purview,microsoft-purview,any case
+Purview,microsoft-purview,as written
 llm,llms,any case
 llms,llms,any case
 large language model,llms,any case
@@ -405,10 +409,13 @@ a/b testing,a-b-testing,any case
 a/b tests,a-b-testing,any case
 ab testing,a-b-testing,any case
 causal inference,causal-inference,any case
-Agile,agile,as written
+agile,agile,any case
 scrum,agile,any case
 kanban,agile,any case
 gdpr,gdpr,any case
+dsgvo,gdpr,any case
+rgpd,gdpr,any case
+AVG,gdpr,as written
 ai,,ignored
 artificial intelligence,,ignored
 ia,,ignored
