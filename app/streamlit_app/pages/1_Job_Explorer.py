@@ -111,9 +111,7 @@ english_only = g3.toggle(
     "Written in English",
     help=(
         "The language the ad itself is written in — detected on ingest, so it "
-        "covers every posting rather than only the ones the LLM has read. Of the "
-        "English-language postings it has read, it calls English sufficient 87% "
-        "of the time; of the Dutch-language ones, never."
+        "covers every posting rather than only the ones the LLM has read."
     ),
 )
 # "IND sponsor only" and a "Visa signal" ordering used to sit here — two of the

@@ -48,7 +48,7 @@ totals = run_df(
     select
         count(*) filter (where {LIVE})                                as live_roles,
         count(distinct company_name) filter (where {LIVE})             as companies,
-        count(*) filter (where {LIVE} and english_sufficient)           as english_ok
+        count(*) filter (where {LIVE} and detected_language = 'en')     as in_english
     from marts.FT_JOB_POSTING
     """
 ).iloc[0]
@@ -106,10 +106,10 @@ m2.metric(
 )
 m3.metric("Companies hiring", f"{int(totals.companies):,}")
 m4.metric(
-    "English is enough",
-    f"{totals.english_ok / live:.0%}" if live else "—",
-    help="Share of open roles where the posting says, or implies, that English "
-    "alone is enough to do the job — read by the LLM from the posting text.",
+    "Ads written in English",
+    f"{totals.in_english / live:.0%}" if live else "—",
+    help="Share of open roles whose advert is in English. Detected from the text "
+    "on every posting, not read by the LLM.",
 )
 
 # --- what each market asks for, and what just landed ------------------------
@@ -243,7 +243,7 @@ for col, page, icon, label, line in [
         "pages/1_Job_Explorer.py",
         "search",
         "Find Jobs",
-        "Filter by market, stack, seniority and whether English alone is enough.",
+        "Filter by market, stack, seniority and the language of the ad.",
     ),
     (
         n3,
