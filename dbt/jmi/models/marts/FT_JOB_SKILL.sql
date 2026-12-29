@@ -38,6 +38,25 @@ read_by_model as (
     join aliases a on a.alias_words_lower = lower({{ jmi_words('e.technology') }})
 ),
 
+-- Whether each skill is a must or a plus, for the adverts the LLM was asked.
+need_by_model as (
+    select e.content_hash, a.skill_key, min(e.need_rank) as need_rank
+    from (
+        select content_hash, 1 as need_rank, unnest(required_skills) as skill_name
+        from {{ ref('stg_job_enrichment') }}
+        union all
+        select content_hash, 2 as need_rank, unnest(nice_to_have_skills) as skill_name
+        from {{ ref('stg_job_enrichment') }}
+    ) e
+    join aliases a
+        on case
+            when a.match = 'any case'
+                then contains(lower({{ jmi_words('e.skill_name') }}), a.alias_words_lower)
+            else lower({{ jmi_words('e.skill_name') }}) = a.alias_words_lower
+        end
+    group by 1, 2
+),
+
 named as (
     select r.canonical_job_id, r.content_hash, r.advert_text, a.skill_key, a.alias, a.match
     from roles r
@@ -89,16 +108,28 @@ windowed as (
 )
 
 select
-    {{ dbt_utils.generate_surrogate_key(['canonical_job_id', 'skill_key']) }} as job_skill_key,
-    canonical_job_id,
-    content_hash,
-    skill_key,
-    alias as matched_alias,
+    {{ dbt_utils.generate_surrogate_key(['w.canonical_job_id', 'w.skill_key']) }} as job_skill_key,
+    w.canonical_job_id,
+    w.content_hash,
+    w.skill_key,
+    w.alias as matched_alias,
     -- About 80 characters either side, without the words cut at the ends.
     trim(regexp_replace(regexp_replace(
         substr(advert_text, quote_from, quote_to - quote_from),
         case when quote_from > 1 then '^\S*\s' else '^' end, ''),
         case when quote_to <= length(advert_text) then '\s\S*$' else '$' end, ''
     )) as quote,
-    is_named_by_model
-from windowed
+    is_named_by_model,
+    -- "mentioned" is the LLM's silence about a skill it could see: the advert
+    -- names it, and it is neither asked for nor a plus. Null is not yet
+    -- classified, never "not needed".
+    case
+        when n.need_rank = 1 then 'required'
+        when n.need_rank = 2 then 'nice to have'
+        when e.required_skills is not null
+            and w.quote_from < {{ var('advert_chars_read') }} then 'mentioned'
+    end as need
+from windowed w
+left join need_by_model n
+    on n.content_hash = w.content_hash and n.skill_key = w.skill_key
+left join {{ ref('stg_job_enrichment') }} e on e.content_hash = w.content_hash

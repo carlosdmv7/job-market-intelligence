@@ -15,6 +15,7 @@ from jmi_core.logging import get_logger
 from jmi_core.schema import JobEnrichment, JobSource
 from jmi_enrichment.models import LLMBatchClassification, LLMJobClassification
 from jmi_enrichment.prompts import (
+    PROMPT_VERSION,
     SYSTEM_PROMPT,
     batch_json_output_instructions,
     build_batch_user_prompt,
@@ -40,7 +41,7 @@ class JobClassifier:
     def __init__(self, settings: Settings, *, provider: LLMProvider | None = None):
         self.settings = settings
         self.provider = provider or get_provider(settings)
-        self.prompt_version = settings.enrichment_prompt_version
+        self.prompt_version = PROMPT_VERSION
         self.postings_per_request = settings.enrichment_postings_per_request
 
     def classify(self, posting: dict[str, Any]) -> JobEnrichment:

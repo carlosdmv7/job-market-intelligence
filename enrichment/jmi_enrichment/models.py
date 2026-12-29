@@ -11,7 +11,7 @@ warehouse, and the marts all speak the same vocabulary.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from jmi_core.schema import (
     EmploymentType,
@@ -35,25 +35,50 @@ class LLMJobClassification(BaseModel):
     seniority: Seniority = Seniority.UNKNOWN
     employment_type: EmploymentType = EmploymentType.UNKNOWN
     remote_policy: RemotePolicy = RemotePolicy.UNKNOWN
-    technologies: list[str] = Field(
-        default_factory=list, description="Normalized tech/skill tokens, deduped, lowercased"
+    required_skills: list[str] = Field(
+        default_factory=list, description="Skills the candidate must have or will work with"
+    )
+    nice_to_have_skills: list[str] = Field(
+        default_factory=list, description="Skills the posting calls a plus"
     )
 
     visa: VisaSponsorship
 
-    requires_local_language: bool | None = Field(
-        None, description="True if a non-English local language is required to do the job"
+    required_languages: list[str] | None = Field(
+        None, description="ISO 639-1 codes of every language the job cannot be done without"
     )
-    working_languages: list[str] | None = Field(
-        None, description="ISO 639-1 codes the role requires/uses"
-    )
-    english_sufficient: bool | None = Field(None, description="True if English alone is enough")
     relocation_support: bool | None = Field(
         None, description="True if relocation assistance is mentioned (distinct from visa)"
     )
     enrichment_confidence: float | None = Field(
         None, ge=0.0, le=1.0, description="Overall confidence in this classification"
     )
+
+    # Not asked for since enrich/v3: worked out from the answers above. Asking for
+    # both let the model say "Dutch is required" and "English is enough" at once,
+    # which it did in 257 answers. Still fields, so answers recorded with an older
+    # prompt can be read.
+    technologies: list[str] = Field(default_factory=list)
+    requires_local_language: bool | None = None
+    working_languages: list[str] | None = None
+    english_sufficient: bool | None = None
+
+    @model_validator(mode="after")
+    def _derive(self) -> LLMJobClassification:
+        # The stronger claim wins when the model puts a skill in both lists.
+        required = {s.strip().lower() for s in self.required_skills}
+        self.nice_to_have_skills = [
+            s for s in self.nice_to_have_skills if s.strip().lower() not in required
+        ]
+        if self.required_skills or self.nice_to_have_skills:
+            named = [s.strip().lower() for s in self.required_skills + self.nice_to_have_skills]
+            self.technologies = list(dict.fromkeys(s for s in named if s))
+        if self.required_languages:
+            self.required_languages = [x.strip().lower() for x in self.required_languages]
+            self.working_languages = self.required_languages
+            self.requires_local_language = any(x != "en" for x in self.required_languages)
+            self.english_sufficient = not self.requires_local_language
+        return self
 
 
 class LLMBatchItem(BaseModel):

@@ -159,6 +159,15 @@ models:
                 field: skill_key
       - name: quote
         data_tests: [not_null]
+      - name: need
+        description: >
+          `required`, `nice to have` or `mentioned` (named, but not asked for), as
+          the LLM read it. Null when it has not read the advert with a prompt that
+          asks: not yet classified.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [required, nice to have, mentioned]
 
 unit_tests:
   - name: a_skill_is_only_what_the_advert_names
@@ -177,7 +186,7 @@ unit_tests:
           - {content_hash: h2, advert_text: "Go to market with Excel", words: " Go to market with Excel ", words_lower: " go to market with excel "}
       - input: ref('stg_job_enrichment')
         rows:
-          - {content_hash: h1, technologies: ["Go", "python", "snowflake"]}
+          - {content_hash: h1, technologies: ["Go", "python", "snowflake"], required_skills: ["Go", "Python 3"], nice_to_have_skills: ["C++", "Snowflake"]}
       - input: ref('skill_aliases')
         rows:
           - {alias: Go, skill_key: go, match: needs llm}
@@ -191,9 +200,9 @@ unit_tests:
           - {alias: market, skill_key: null, match: ignored}
     expect:
       rows:
-        - {canonical_job_id: read, skill_key: go, matched_alias: Go, is_named_by_model: true}
-        - {canonical_job_id: read, skill_key: javascript, matched_alias: javascript, is_named_by_model: false}
-        - {canonical_job_id: read, skill_key: ci-cd, matched_alias: ci/cd, is_named_by_model: false}
-        - {canonical_job_id: read, skill_key: cpp, matched_alias: c++, is_named_by_model: false}
-        - {canonical_job_id: read, skill_key: python, matched_alias: python, is_named_by_model: true}
-        - {canonical_job_id: unread, skill_key: excel, matched_alias: Excel, is_named_by_model: false}
+        - {canonical_job_id: read, skill_key: go, matched_alias: Go, is_named_by_model: true, need: required}
+        - {canonical_job_id: read, skill_key: javascript, matched_alias: javascript, is_named_by_model: false, need: mentioned}
+        - {canonical_job_id: read, skill_key: ci-cd, matched_alias: ci/cd, is_named_by_model: false, need: mentioned}
+        - {canonical_job_id: read, skill_key: cpp, matched_alias: c++, is_named_by_model: false, need: nice to have}
+        - {canonical_job_id: read, skill_key: python, matched_alias: python, is_named_by_model: true, need: required}
+        - {canonical_job_id: unread, skill_key: excel, matched_alias: Excel, is_named_by_model: false, need: null}

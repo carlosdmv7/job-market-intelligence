@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -128,3 +128,32 @@ def test_enrichment_upsert_is_idempotent(wh):
     wh.upsert_enrichments([e])
     wh.upsert_enrichments([e])  # replace, not duplicate
     assert wh.query("SELECT count(*) AS n FROM raw.raw_job_enrichment")[0]["n"] == 1
+
+
+def test_open_roles_read_with_an_older_prompt_are_read_again(wh):
+    def read(p):
+        return JobEnrichment(
+            content_hash=p.content_hash,
+            source=p.source,
+            source_job_id=p.source_job_id,
+            enriched_at=datetime(2026, 6, 26, 8, 5, tzinfo=UTC),
+            model="m",
+            prompt_version="enrich/v1",
+            schema_version=jmi_core.SCHEMA_VERSION,
+            visa=VisaSponsorship(status=VisaSponsorshipStatus.UNCLEAR, confidence=0.2),
+        )
+
+    now = datetime(2026, 6, 26, 8, 0, tzinfo=UTC)
+    unread, reread = _posting("unread"), _posting("reread")
+    gone = _posting("gone").model_copy(update={"scraped_at": now - timedelta(days=30)})
+    unread, reread = (p.model_copy(update={"scraped_at": now}) for p in (unread, reread))
+    wh.insert_postings([gone, reread, unread])
+    wh.upsert_enrichments([read(gone), read(reread)])
+
+    def queue(version):
+        rows = wh.fetch_postings_needing_enrichment(prompt_version=version)
+        return [r["source_job_id"] for r in rows]
+
+    assert queue("enrich/v2") == [unread.source_job_id, reread.source_job_id]
+    assert queue("enrich/v1") == [unread.source_job_id]
+    assert queue(None) == [unread.source_job_id]
