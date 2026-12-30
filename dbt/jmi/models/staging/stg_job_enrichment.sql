@@ -21,6 +21,10 @@ select
     employment_type,
     remote_policy,
     technologies,
+    -- Asked for since enrich/v3, so null on older answers: "not asked" and "asked,
+    -- none" are different. Read from the stored answer, which is the whole reply.
+    from_json(raw_response -> '$.required_skills', '["VARCHAR"]')     as required_skills,
+    from_json(raw_response -> '$.nice_to_have_skills', '["VARCHAR"]') as nice_to_have_skills,
     visa_status,
     visa_confidence,
     visa_evidence,

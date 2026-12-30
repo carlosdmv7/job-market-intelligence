@@ -57,6 +57,8 @@ class FakeScraper:
 class FakeClassifier:
     """Returns a deterministic enrichment for each pending row."""
 
+    prompt_version = "enrich/v1"
+
     def classify_many(self, postings):
         for p in postings:
             yield JobEnrichment(

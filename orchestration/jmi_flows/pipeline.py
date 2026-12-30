@@ -81,7 +81,7 @@ def enrich_pending(
     classifier: Any | None = None,
     limit: int | None = None,
 ) -> int:
-    """Classify postings that have no enrichment yet and upsert the results."""
+    """Classify postings with no enrichment, or an outdated one, and upsert the results."""
     settings = settings or get_settings()
     limit = limit or settings.enrichment_batch_size
 
@@ -95,7 +95,9 @@ def enrich_pending(
         settings.duckdb_database, motherduck_token=settings.motherduck_token
     )
     try:
-        pending = wh.fetch_postings_needing_enrichment(limit)
+        pending = wh.fetch_postings_needing_enrichment(
+            limit, prompt_version=classifier.prompt_version
+        )
         if not pending:
             log.info("enrich.nothing_pending")
             return 0

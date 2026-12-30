@@ -11,7 +11,7 @@ warehouse, and the marts all speak the same vocabulary.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from jmi_core.schema import (
     EmploymentType,
@@ -35,25 +35,67 @@ class LLMJobClassification(BaseModel):
     seniority: Seniority = Seniority.UNKNOWN
     employment_type: EmploymentType = EmploymentType.UNKNOWN
     remote_policy: RemotePolicy = RemotePolicy.UNKNOWN
-    technologies: list[str] = Field(
-        default_factory=list, description="Normalized tech/skill tokens, deduped, lowercased"
+    required_skills: list[str] = Field(
+        default_factory=list, description="Skills the candidate must have or will work with"
+    )
+    nice_to_have_skills: list[str] = Field(
+        default_factory=list, description="Skills the posting calls a plus"
     )
 
     visa: VisaSponsorship
 
-    requires_local_language: bool | None = Field(
-        None, description="True if a non-English local language is required to do the job"
+    required_languages: list[str] | None = Field(
+        None, description="ISO 639-1 codes of every language the job cannot be done without"
     )
-    working_languages: list[str] | None = Field(
-        None, description="ISO 639-1 codes the role requires/uses"
-    )
-    english_sufficient: bool | None = Field(None, description="True if English alone is enough")
     relocation_support: bool | None = Field(
         None, description="True if relocation assistance is mentioned (distinct from visa)"
     )
     enrichment_confidence: float | None = Field(
         None, ge=0.0, le=1.0, description="Overall confidence in this classification"
     )
+
+    # Not asked for since enrich/v3: worked out from the answers above. Asking for
+    # both let the model say "Dutch is required" and "English is enough" at once,
+    # which it did in 257 answers. Still fields, so answers recorded with an older
+    # prompt can be read.
+    technologies: list[str] = Field(default_factory=list)
+    requires_local_language: bool | None = None
+    working_languages: list[str] | None = None
+    english_sufficient: bool | None = None
+
+    @field_validator("required_skills", "nice_to_have_skills", mode="before")
+    @classmethod
+    def _null_is_none(cls, value: object) -> object:
+        """A null list is an empty one. Rejecting it would cost all ten postings."""
+        return [] if value is None else value
+
+    @field_validator("required_languages")
+    @classmethod
+    def _plain_codes(cls, value: list[str] | None) -> list[str] | None:
+        """British English ("en-GB") is English, and a blank is not a language."""
+        codes = [x.strip().lower().replace("_", "-").split("-")[0] for x in value or []]
+        return list(dict.fromkeys(c for c in codes if c)) or None
+
+    @model_validator(mode="after")
+    def _derive(self) -> LLMJobClassification:
+        # The stronger claim wins when the model puts a skill in both lists.
+        required = {s.strip().lower() for s in self.required_skills}
+        if self.nice_to_have_skills:
+            self.nice_to_have_skills = [
+                s for s in self.nice_to_have_skills if s.strip().lower() not in required
+            ]
+        # A field that was answered, even with nothing, decides what follows from
+        # it, whatever the model also wrote in the older fields.
+        if self.model_fields_set & {"required_skills", "nice_to_have_skills"}:
+            named = [s.strip().lower() for s in self.required_skills + self.nice_to_have_skills]
+            self.technologies = list(dict.fromkeys(s for s in named if s))
+        if "required_languages" in self.model_fields_set:
+            codes = self.required_languages
+            local = any(x != "en" for x in codes) if codes else None
+            self.working_languages = codes
+            self.requires_local_language = local
+            self.english_sufficient = None if local is None else not local
+        return self
 
 
 class LLMBatchItem(BaseModel):

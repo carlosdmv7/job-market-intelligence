@@ -56,9 +56,6 @@ class Settings(BaseSettings):
         default="gemini", validation_alias="JMI_LLM_PROVIDER"
     )  # gemini|ollama|anthropic
     llm_model: str = Field(default="gemini-2.5-flash-lite", validation_alias="JMI_LLM_MODEL")
-    enrichment_prompt_version: str = Field(
-        default="enrich/v2", validation_alias="JMI_ENRICHMENT_PROMPT_VERSION"
-    )
     enrichment_batch_size: int = Field(default=50, validation_alias="JMI_ENRICHMENT_BATCH_SIZE")
 
     #: How many postings travel in a single LLM request. The free-tier quota is
