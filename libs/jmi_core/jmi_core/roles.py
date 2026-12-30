@@ -51,15 +51,20 @@ TARGET_ROLE_PATTERN = re.compile(
 )
 
 
-#: "Bi-lingual" is a word "BI" matches on its own, and multilingual sales roles
-#: are a staple of Dublin's EMEA hubs ("Account Executive (Bi-lingual)"). It is
-#: removed before matching rather than excluded by the pattern: a lookahead
-#: would do it here, but DuckDB's RE2 has none, and the SQL mirror must match.
-#: Removing the word, rather than dropping every title that has it, keeps
-#: "Bi-lingual Data Analyst", which is a data role.
-BILINGUAL_PATTERN = re.compile(r"\bbi[\s-]+lingual\b", re.IGNORECASE)
+#: Phrases that hold one of the words above and mean something else: a data centre
+#: is a building, data protection is law, annotation is piecework, and "bi-lingual"
+#: is a staple of Dublin's sales roles. They are removed before matching rather
+#: than excluded by the pattern: a lookahead would do it here, but DuckDB's RE2
+#: has none, and the SQL mirror must match. Removing the words, rather than
+#: dropping every title that has them, keeps "Data Engineer, Data Centers".
+MISLEADING_PATTERN = re.compile(
+    r"\b(?:bi[\s-]+lingual"
+    r"|data[\s-]*cent(?:er|re)s?"
+    r"|data[\s-]+(?:protection|privacy|annotation|label+ing|entry))\b",
+    re.IGNORECASE,
+)
 
 
 def is_target_role(title: str | None) -> bool:
     """Is this title a data/analytics/ML role worth ingesting?"""
-    return bool(title and TARGET_ROLE_PATTERN.search(BILINGUAL_PATTERN.sub(" ", title)))
+    return bool(title and TARGET_ROLE_PATTERN.search(MISLEADING_PATTERN.sub(" ", title)))
