@@ -18,7 +18,7 @@ sponsors as (
 -- the board, which is evidence; if ingestion stalls, current_date would flip
 -- the whole corpus to stale on a calendar technicality instead.
 observed as (
-    select max(scraped_at) as corpus_last_seen from postings
+    select max(last_seen_at) as corpus_last_seen from postings
 )
 
 select
@@ -49,17 +49,18 @@ select
     -- What language the ad is *written* in. Deterministic and present on every
     -- row, so the app filters on it instead of the LLM's english_sufficient.
     p.detected_language,
-    p.scraped_at                                                   as last_seen_at,
+    p.last_seen_at,
 
     -- Was this posting still on the board the last time we swept its source?
     -- Boards delete filled roles rather than marking them closed, so
     -- "days since we could still see it" is the only liveness signal there is.
-    date_diff('day', p.scraped_at, o.corpus_last_seen)              as days_since_seen,
+    date_diff('day', p.last_seen_at, o.corpus_last_seen)            as days_since_seen,
     -- An employer's own board says it outright: it was read, and the role was gone.
-    date_diff('day', p.scraped_at, o.corpus_last_seen)
+    -- The week is still the limit for a board that stopped answering.
+    date_diff('day', p.last_seen_at, o.corpus_last_seen)
         <= {{ var('active_window_days', 7) }}
-        and not coalesce(lc.is_closed, false)                       as is_active,
-    lc.closed_on,
+        and not p.is_closed                                         as is_active,
+    p.closed_on,
 
     -- enrichment (normalized)
     e.normalized_role,
@@ -99,7 +100,5 @@ select
     {{ jmi_is_target_role('p.title') }}                            as is_target_role
 from postings p
 cross join observed o
-left join {{ ref('FT_JOB_LIFECYCLE') }} lc
-    on lc.source = p.source and lc.source_job_id = p.source_job_id
 left join enrichment e on p.content_hash = e.content_hash
 left join sponsors s on {{ jmi_normalize_company('p.company_name') }} = s.company_norm

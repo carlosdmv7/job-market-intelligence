@@ -162,7 +162,8 @@ class BoardRead(BaseModel):
     This record is what turns "we no longer see it" into "it was taken down".
     """
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    # Stripped as JobPosting strips its own: the two ids are compared in dbt.
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
     source: JobSource
     board: str = Field(..., description="Prefix of source_job_id, e.g. 'ashby:alan'")

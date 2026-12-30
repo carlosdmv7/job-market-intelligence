@@ -22,6 +22,9 @@ models:
       - name: advert_text
         data_tests: [not_null]
 
+  - name: int_job_lifecycle
+    description: When each role on an employer's own board opened and closed (ADR 0017).
+
 unit_tests:
   - name: an_advert_loses_its_markup_and_nothing_else
     model: int_job_texts
@@ -65,6 +68,58 @@ unit_tests:
           - {source: adzuna, source_job_id: "1", company_name: Acme, title: Data Engineer, country_code: NL, content_hash: old, description_raw: "a much longer text than the others", posted_at: 2026-11-01, scraped_at: 2026-11-20 05:00:00, scraped_date: 2026-11-20}
           - {source: adzuna, source_job_id: "2", company_name: Acme, title: Data Engineer (m/f/d), country_code: NL, content_hash: teaser, description_raw: "short", posted_at: 2026-12-10, scraped_at: 2026-12-20 05:10:00, scraped_date: 2026-12-20}
           - {source: ats, source_job_id: "3", company_name: ACME, title: Data Engineer, country_code: NL, content_hash: full, description_raw: "the full advert", posted_at: 2026-12-12, scraped_at: 2026-12-20 05:00:00, scraped_date: 2026-12-20}
+      - input: ref('int_job_lifecycle')
+        rows: []
     expect:
       rows:
         - {content_hash: full, cluster_size: 3, scraped_date: 2026-12-20}
+
+  - name: a_copy_the_board_took_down_does_not_close_the_other
+    description: >
+      Both copies were stored on the same day and the older has more text. Its
+      board has taken it down since, and goes on listing the newer one.
+    model: int_job_postings_deduplicated
+    given:
+      - input: ref('stg_job_postings')
+        rows:
+          - {source: ats, source_job_id: "ashby:acme:1", company_name: Acme, title: Data Engineer, country_code: NL, content_hash: closed, description_raw: "a much longer text than the other", posted_at: 2026-12-01, scraped_at: 2026-12-10 05:00:00, scraped_date: 2026-12-10}
+          - {source: ats, source_job_id: "ashby:acme:2", company_name: Acme, title: Data Engineer, country_code: NL, content_hash: open, description_raw: "short", posted_at: 2026-12-10, scraped_at: 2026-12-10 05:00:00, scraped_date: 2026-12-10}
+      - input: ref('int_job_lifecycle')
+        rows:
+          - {source: ats, source_job_id: "ashby:acme:1", last_seen_at: 2026-12-10 05:00:00, is_closed: true, closed_on: 2026-12-10}
+          - {source: ats, source_job_id: "ashby:acme:2", last_seen_at: 2026-12-10 05:00:00, is_closed: false, closed_on: null}
+    expect:
+      rows:
+        - {content_hash: open, is_closed: false}
+
+  - name: a_role_closes_only_when_its_board_was_read_without_it
+    model: int_job_lifecycle
+    given:
+      - input: ref('stg_job_postings')
+        rows:
+          - {source: ats, source_job_id: "ashby:acme:gone", content_hash: a, posted_at: 2026-12-01, scraped_at: 2026-12-10 09:00:00}
+          - {source: ats, source_job_id: "ashby:acme:open", content_hash: b, posted_at: 2026-12-01, scraped_at: 2026-12-11 09:00:00}
+          # Listed today, but only as the second copy of another job.
+          - {source: ats, source_job_id: "ashby:acme:copy", content_hash: c, posted_at: 2026-12-01, scraped_at: 2026-12-10 09:00:00}
+          # Another board, which has not answered since.
+          - {source: ats, source_job_id: "lever:quiet:1", content_hash: d, posted_at: 2026-12-01, scraped_at: 2026-12-10 09:00:00}
+          # Gone at some point in a month without reads, and it had no date.
+          - {source: ats, source_job_id: "ashby:acme:old", content_hash: e, posted_at: null, scraped_at: 2026-11-10 09:00:00}
+          # Taken down and put back.
+          - {source: ats, source_job_id: "ashby:acme:back", content_hash: f, posted_at: 2026-12-10, scraped_at: 2026-12-09 09:00:00}
+          - {source: ats, source_job_id: "ashby:acme:back", content_hash: f, posted_at: 2026-12-10, scraped_at: 2026-12-11 09:00:00}
+          # Not a source that is read in full.
+          - {source: adzuna, source_job_id: "1", content_hash: g, posted_at: 2026-12-01, scraped_at: 2026-12-01 09:00:00}
+      - input: source('raw', 'raw_board_read')
+        rows:
+          - {source: ats, board: "ashby:acme", read_at: 2026-12-10 09:00:05, listed_job_ids: ["ashby:acme:gone", "ashby:acme:open", "ashby:acme:copy"]}
+          - {source: ats, board: "ashby:acme", read_at: 2026-12-11 09:00:05, listed_job_ids: ["ashby:acme:open", "ashby:acme:copy", "ashby:acme:back"]}
+          - {source: ats, board: "lever:quiet", read_at: 2026-12-10 09:00:05, listed_job_ids: ["lever:quiet:1"]}
+    expect:
+      rows:
+        - {source_job_id: "ashby:acme:gone", opened_on: 2026-12-01, last_seen_on: 2026-12-10, is_closed: true, closed_on: 2026-12-11, days_open: 10}
+        - {source_job_id: "ashby:acme:open", opened_on: 2026-12-01, last_seen_on: 2026-12-11, is_closed: false, closed_on: null, days_open: null}
+        - {source_job_id: "ashby:acme:copy", opened_on: 2026-12-01, last_seen_on: 2026-12-11, is_closed: false, closed_on: null, days_open: null}
+        - {source_job_id: "lever:quiet:1", opened_on: 2026-12-01, last_seen_on: 2026-12-10, is_closed: false, closed_on: null, days_open: null}
+        - {source_job_id: "ashby:acme:old", opened_on: null, last_seen_on: 2026-11-10, is_closed: true, closed_on: null, days_open: null}
+        - {source_job_id: "ashby:acme:back", opened_on: 2026-12-09, last_seen_on: 2026-12-11, is_closed: false, closed_on: null, days_open: null}

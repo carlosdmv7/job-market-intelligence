@@ -37,10 +37,10 @@ vars:
   # normally re-seen every run; 7 days absorbs a flaky scrape without letting a
   # filled role linger as if it were open.
   active_window_days: 7
-  # Longest gap between the last read of a board with a role and the first one
-  # without it that still gives a closing date. Longer, and the date is unknown.
-  closing_date_max_gap_days: 3
   # Characters of an advert the LLM is sent (MAX_DESCRIPTION_CHARS in
   # jmi_enrichment.prompts). It cannot say a skill is unimportant when the skill
   # comes later in the text than this.
   advert_chars_read: 8000
+  # Longest gap between the last read of a board with a role and the first one
+  # without it that still gives a closing date. Longer, and the date is unknown.
+  closing_date_max_gap_days: 3
