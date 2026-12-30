@@ -3,6 +3,7 @@ import { skillsIn } from "./cv";
 import { openFor, pay } from "./format";
 import { demand, isGood, learnNext, matchRole, rank } from "./match";
 import { EMPTY, fromQuery, passes, positions, PRESETS, toQuery } from "./search";
+import { findName } from "./quote";
 import type { Alias, Catalogue, Need, Role } from "./types";
 
 const names = ["Python", "SQL", "dbt", "Kafka", "Go", "Java", "JavaScript", "Data modeling"];
@@ -27,6 +28,13 @@ describe("match", () => {
     const thin = role([[0, 0]], { id: "thin" });
     const none = role([], { id: "none" });
     expect(rank([none, thin, wide], mine, catalogue).map((r) => r.role.id)).toEqual(["wide", "thin", "none"]);
+  });
+  it("knows a role that was read and requires no tool from one nobody read", () => {
+    const m = matchRole(role([[7, 1], [0, 2], [5, 3], [6, 0]]), mine, catalogue);
+    expect(m).toMatchObject({ sorted: true, asks: [], plusHave: [0] });
+    const asks = role([[3, 0]], { id: "asks", opened: "2026-01-01" });
+    const nothing = role([[7, 1], [0, 2]], { id: "nothing", opened: "2026-12-30" });
+    expect(rank([nothing, asks], mine, catalogue).map((r) => r.role.id)).toEqual(["asks", "nothing"]);
   });
   it("does not call a role a good fit on the strength of two tools", () => {
     expect(isGood(matchRole(role([[0, 0], [1, 0]]), mine, catalogue))).toBe(false);
@@ -81,11 +89,23 @@ describe("format", () => {
   it("writes pay when it knows the shape, and leaves the rest as posted", () => {
     expect(pay("EUR 55000-85000 per-year-salary")).toBe("EUR 55,000–85,000 a year");
     expect(pay("EUR 4512.23-6083.64 month")).toBe("EUR 4,512–6,084 a month");
+    expect(pay("EUR 55.000-85.000 year")).toBe("EUR 55.000-85.000 year");
+    expect(pay("SEK 1.000.000-1.200.000 year")).toBe("SEK 1.000.000-1.200.000 year");
     expect(pay("€75K – €125K")).toBe("€75K – €125K");
   });
   it("measures from the day the data was read", () => {
     expect(openFor("2026-12-30", "2026-12-30")).toBe("opened today");
     expect(openFor("2026-12-01", "2026-12-30")).toBe("open 29 days");
     expect(openFor(undefined, "2026-12-30")).toBeNull();
+  });
+});
+
+describe("quote", () => {
+  const found = (text: string, ...aliases: Alias[]) => { const r = findName(text, aliases); return r && [text.slice(...r), r[0]]; };
+  it("marks the skill and not a word that contains it", () => {
+    expect(found("We use JavaScript and Java", ["java", 5, "any case"])).toEqual(["Java", 22]);
+    expect(found("Experience with C++ and C", ["C", 0, "needs llm"])).toEqual(["C", 24]);
+    expect(found("As we go forward, you will write Go services", ["Go", 4, "needs llm"])).toEqual(["Go", 33]);
+    expect(found("Nothing here", ["java", 5, "any case"])).toBeNull();
   });
 });

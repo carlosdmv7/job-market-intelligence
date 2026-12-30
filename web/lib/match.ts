@@ -30,7 +30,8 @@ export function matchRole(role: Role, mine: ReadonlySet<number>, catalogue: Cata
   const tools = (role.skills ?? []).filter(([i]) => catalogue.skills[i]?.tool);
   const of = (need: Need) => tools.filter(([, n]) => n === need).map(([i]) => i);
   const musts = of(1);
-  const sorted = musts.length > 0;
+  // Any answer counts, a practice's too: a role can be read and require no tool.
+  const sorted = (role.skills ?? []).some(([, need]) => need !== 0);
   // "Mentioned" is left out: often the company's own story. It is shown on the role's page.
   const asks = sorted ? musts : of(0);
   const plus = of(2);
@@ -50,12 +51,13 @@ export const isGood = (m: Match, extra = 0) =>
 
 export interface Ranked { role: Role; match: Match }
 
-/** Best first. Ties go to the newest, and roles that name no tool go last. */
+/** Best first. Ties go to the newest. Roles with no tool to compare go last. */
 export function rank(roles: Role[], mine: ReadonlySet<number>, catalogue: Catalogue): Ranked[] {
   return roles
     .map((role) => ({ role, match: matchRole(role, mine, catalogue) }))
     .sort((a, b) =>
-      b.match.score - a.match.score
+      Number(b.match.asks.length > 0) - Number(a.match.asks.length > 0)
+      || b.match.score - a.match.score
       || (b.role.opened ?? "").localeCompare(a.role.opened ?? "")
       || a.role.id.localeCompare(b.role.id));
 }

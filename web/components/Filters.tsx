@@ -14,8 +14,10 @@ export function Filters({ roles, text = true }: { roles?: Role[]; text?: boolean
   const countries = useMemo(() => {
     const n = new Map<string, number>();
     for (const r of roles ?? []) n.set(r.country ?? ANYWHERE, (n.get(r.country ?? ANYWHERE) ?? 0) + 1);
+    // A link can name a country with nothing open today. It still has to be seen to be cleared.
+    if (search.country && !n.has(search.country)) n.set(search.country, 0);
     return [...n].sort((a, b) => b[1] - a[1]);
-  }, [roles]);
+  }, [roles, search.country]);
   const narrowed = search.kind || search.country || search.level || search.speaks.length || search.remote || (text && search.text);
 
   const select = (name: "kind" | "country" | "level", label: string, any: string, options: [string, string][]) => (

@@ -47,7 +47,8 @@ const PERIOD: Record<string, string> = { year: "a year", month: "a month", day: 
 
 /** "EUR 55000-85000 per-year-salary" → "EUR 55,000–85,000 a year". Anything else stays as posted. */
 export function pay(raw: string): string {
-  const m = /^([A-Z]{3}) ([\d.]+)-([\d.]+)(?: (?:per-)?(year|month|day|hour)\S*)?$/.exec(raw.trim());
+  // Two decimals at most: "55.000" is fifty-five thousand, and is left as posted.
+  const m = /^([A-Z]{3}) (\d+(?:\.\d{1,2})?)-(\d+(?:\.\d{1,2})?)(?: (?:per-)?(year|month|day|hour)\S*)?$/.exec(raw.trim());
   if (!m) return raw.length > 80 ? `${raw.slice(0, 79)}…` : raw;
   const [low, high] = [m[2]!, m[3]!].map((x) => Math.round(Number(x)).toLocaleString("en-GB"));
   return `${m[1]} ${low === high ? low : `${low}–${high}`}${m[4] ? ` ${PERIOD[m[4]]}` : ""}`;

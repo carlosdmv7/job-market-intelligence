@@ -85,11 +85,11 @@ function Editor({ catalogue, close }: { catalogue: Catalogue; close: () => void 
       <textarea id={`${id}-cv`} rows={3} value={cv} onChange={(e) => setCv(e.target.value)} aria-describedby={`${id}-n`} />
       <p className="muted small" id={`${id}-n`}>It is read here, in your browser, and never sent anywhere.</p>
       <div className="actions">
-        <button type="button" className="primary" disabled={!cv.trim()} onClick={() => {
+        <button type="button" className="primary" disabled={!cv.trim() || !catalogue.aliases.length} onClick={() => {
           const skills = skillsIn(cv, catalogue);
           setFound(skills.length);
           if (skills.length) update({ skills });
-        }}>Use the skills in this text</button>
+        }}>{catalogue.aliases.length ? "Use the skills in this text" : "Loading the skills…"}</button>
         <button type="button" className="plain" onClick={() => update({ skills: [] })}>Remove all</button>
         <button type="button" className="plain" onClick={close}>Done</button>
       </div>

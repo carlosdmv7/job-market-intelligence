@@ -70,3 +70,23 @@ test("a failed download can be tried again", async ({ page }) => {
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".bars").first()).toBeVisible();
 });
+
+test("a link to a country with nothing open shows its filter, and it can be cleared", async ({ page }) => {
+  await page.goto("?in=PT");
+  await expect(page.getByLabel("Country")).toHaveValue("PT");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator(".roles li").first()).toBeVisible();
+});
+
+test("a CV pasted before the skills have loaded waits for them", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route("**/data/skills.json", async (r) => { await held; await r.continue(); });
+  await page.goto("");
+  await page.getByRole("button", { name: "Your own skills" }).click();
+  await page.getByLabel("Or paste your CV").fill("dbt");
+  await expect(page.getByRole("button", { name: "Loading the skills…" })).toBeDisabled();
+  release();
+  await page.getByRole("button", { name: "Use the skills in this text" }).click();
+  await expect(page.getByRole("status")).toContainText("Found 1 skill.");
+});

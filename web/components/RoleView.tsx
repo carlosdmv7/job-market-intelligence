@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { loadQuotes } from "@/lib/data";
 import { CONTRACT, country, language, LEVEL, openFor, pay, REMOTE, SOURCE } from "@/lib/format";
 import { matchRole } from "@/lib/match";
-import type { Need, Role, SiteData } from "@/lib/types";
+import { findName } from "@/lib/quote";
+import type { Alias, Need, Role, SiteData } from "@/lib/types";
 import { Coverage } from "./Coverage";
 import { place } from "./Roles";
 import { LoadFailed, useMine, useSite } from "./Site";
@@ -29,16 +30,11 @@ export function RoleView() {
 }
 
 /** The words of the quote that name the skill, so the eye finds them. */
-function Quote({ text, names }: { text: string; names: string[] }) {
-  const lower = text.toLowerCase();
-  for (const name of names) {
-    const at = lower.indexOf(name.toLowerCase());
-    const end = at + name.length;
-    // Not the "java" of "javascript".
-    if (at < 0 || /[\p{L}\p{N}]/u.test(text[end] ?? "") || /[\p{L}\p{N}]/u.test(text[at - 1] ?? "")) continue;
-    return <blockquote>{text.slice(0, at)}<mark>{text.slice(at, end)}</mark>{text.slice(end)}</blockquote>;
-  }
-  return <blockquote>{text}</blockquote>;
+function Quote({ text, aliases }: { text: string; aliases: Alias[] }) {
+  const found = findName(text, aliases);
+  if (!found) return <blockquote>{text}</blockquote>;
+  const [at, end] = found;
+  return <blockquote>{text.slice(0, at)}<mark>{text.slice(at, end)}</mark>{text.slice(end)}</blockquote>;
 }
 
 const GROUPS: [Need, string][] = [
@@ -54,10 +50,10 @@ function Detail({ role, data: { catalogue, meta } }: { role: Role; data: SiteDat
 
   // What you have, what you miss, then the practices, which a CV neither has nor lacks.
   const order = (i: number) => (catalogue.skills[i]!.tool ? 1 + Number(mine.has(i)) : 0);
-  const names = (i: number) => catalogue.aliases.filter(([, s]) => s === i).map(([n]) => n).sort((a, b) => b.length - a.length);
+  const aliases = (i: number) => catalogue.aliases.filter(([, s]) => s === i);
 
   const facts: [string, string][] = [
-    ["Level", role.level ? LEVEL[role.level] ?? role.level : "Not stated"],
+    ["Level", role.level ? LEVEL[role.level] ?? role.level : role.read ? "Not stated" : "Not read yet"],
     ["Where", role.remote ? REMOTE[role.remote] ?? role.remote : role.read ? "Not stated" : "Not read yet"],
     ["Languages you need", role.languages?.map(language).join(", ") ?? (role.read ? "Not stated" : "Not read yet")],
     ["Written in", role.written ? language(role.written) : "Not known"],
@@ -99,7 +95,7 @@ function Detail({ role, data: { catalogue, meta } }: { role: Role; data: SiteDat
                   return (
                     <li key={s.key} className={!s.tool ? "practice" : has ? "has" : ""}>
                       <p><b>{s.name}</b> {s.tool && <span className="small">{has ? "you have it" : "missing"}</span>}</p>
-                      {quotes?.[s.key] && <Quote text={quotes[s.key]!} names={names(i)} />}
+                      {quotes?.[s.key] && <Quote text={quotes[s.key]!} aliases={aliases(i)} />}
                     </li>
                   );
                 })}
