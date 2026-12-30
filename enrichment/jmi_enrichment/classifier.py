@@ -54,7 +54,7 @@ def _languages_the_advert_supports(
     and Spanish, the text never mentions English. That can be looked up, so it is.
     """
     written = posting.get("detected_language")
-    if not codes or "en" not in codes or written in (None, "en"):
+    if not codes or "en" not in codes or not written or written == "en":
         return codes
     text = f"{posting.get('title') or ''} {strip_html(posting.get('description_raw')) or ''}"
     if _NAMES_ENGLISH.search(text):
