@@ -31,3 +31,59 @@ seeds:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [ats, board]
+
+  - name: skills
+    description: The skills the project knows, one row each (ADR 0015).
+    columns:
+      - name: skill_key
+        description: Stable name for links and joins, such as `power-bi`.
+        data_tests: [not_null, unique]
+      - name: skill
+        description: The name as it is shown.
+        data_tests: [not_null, unique]
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - language
+                  - warehouse
+                  - database
+                  - transformation
+                  - orchestration
+                  - streaming
+                  - cloud
+                  - bi
+                  - machine learning
+                  - ai engineering
+                  - platform
+                  - business
+                  - practice
+
+  - name: skill_aliases
+    description: >
+      The names a skill goes by in adverts. `stg_skill_candidates` lists the
+      names the LLM gave that are not here yet.
+    columns:
+      - name: alias
+        data_tests: [not_null, unique]
+      - name: skill_key
+        description: Empty when the name is ignored.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('skills')
+                field: skill_key
+          - not_null:
+              config:
+                where: "match <> 'ignored'"
+      - name: match
+        description: >
+          `any case`: found in the text whatever its capitals. `as written`: only
+          with these capitals, for names that are also words ("Excel"). `needs
+          llm`: as written, and the LLM named it too ("Go", "R"). `ignored`: a
+          field or an everyday word, kept so it does not come back as a candidate.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [any case, as written, needs llm, ignored]

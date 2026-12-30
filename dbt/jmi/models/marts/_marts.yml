@@ -126,3 +126,84 @@ models:
     columns:
       - name: date_key
         data_tests: [not_null, unique]
+
+  - name: DT_SKILL
+    description: Skill dimension, from the `skills` seed.
+    columns:
+      - name: skill_key
+        data_tests: [not_null, unique]
+
+  - name: FT_JOB_SKILL
+    description: >
+      The skills each data role names, one row per role and skill. Every row has
+      a quote from the advert (ADR 0015).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [canonical_job_id, skill_key]
+    columns:
+      - name: job_skill_key
+        data_tests: [not_null, unique]
+      - name: canonical_job_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('FT_JOB_POSTING')
+                field: canonical_job_id
+      - name: skill_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('DT_SKILL')
+                field: skill_key
+      - name: quote
+        data_tests: [not_null]
+
+unit_tests:
+  - name: a_skill_is_only_what_the_advert_names
+    description: >
+      Whole words only, capitals where they matter, and never a name the LLM gave
+      that the advert does not contain.
+    model: FT_JOB_SKILL
+    given:
+      - input: ref('int_job_postings_deduplicated')
+        rows:
+          - {canonical_job_id: read, content_hash: h1}
+          - {canonical_job_id: unread, content_hash: h2}
+          - {canonical_job_id: ends_with_it, content_hash: h3}
+          - {canonical_job_id: no_spaces, content_hash: h4}
+      - input: ref('int_job_texts')
+        rows:
+          - {content_hash: h1, advert_text: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python.", words: " We use Go JavaScript and CI CD C++ is a plus You excel at Python ", words_lower: " we use go javascript and ci cd c++ is a plus you excel at python "}
+          - {content_hash: h2, advert_text: "Go to market with Excel", words: " Go to market with Excel ", words_lower: " go to market with excel "}
+          # The only whole "Java" is the last word, after a "JavaScript".
+          - {content_hash: h3, advert_text: "We use Kotlin, and JavaScript for the parts of the product that our customers see and use every single day, and we want Java", words: " We use Kotlin and JavaScript and we want Java ", words_lower: " we use kotlin and javascript and we want java "}
+          # Longer than the quote on both sides, with no space to cut at.
+          - {content_hash: h4, advert_text: "Stack aaaaaaaaa,bbbbbbbbb,ccccccccc,ddddddddd,eeeeeeeee,fffffffff,ggggggggg,hhhhhhhhh,iiiiiiiii,python,jjjjjjjjj,kkkkkkkkk,lllllllll,mmmmmmmmm,nnnnnnnnn,ooooooooo,ppppppppp,qqqqqqqqq,rrrrrrrrr end", words: " Stack python end ", words_lower: " stack python end "}
+      - input: ref('stg_job_enrichment')
+        rows:
+          - {content_hash: h1, technologies: ["Go (Golang)", "Python 3", "snowflake"]}
+          - {content_hash: h2, technologies: ["go-to-market"]}
+      - input: ref('skill_aliases')
+        rows:
+          - {alias: Go, skill_key: go, match: needs llm}
+          - {alias: java, skill_key: java, match: any case}
+          - {alias: javascript, skill_key: javascript, match: any case}
+          - {alias: ci/cd, skill_key: ci-cd, match: any case}
+          - {alias: c++, skill_key: cpp, match: any case}
+          - {alias: Excel, skill_key: excel, match: as written}
+          - {alias: python, skill_key: python, match: any case}
+          - {alias: snowflake, skill_key: snowflake, match: any case}
+          - {alias: market, skill_key: null, match: ignored}
+    expect:
+      rows:
+        - {canonical_job_id: read, skill_key: go, matched_alias: Go, is_named_by_model: true, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python."}
+        - {canonical_job_id: read, skill_key: javascript, matched_alias: javascript, is_named_by_model: false, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python."}
+        - {canonical_job_id: read, skill_key: ci-cd, matched_alias: ci/cd, is_named_by_model: false, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python."}
+        - {canonical_job_id: read, skill_key: cpp, matched_alias: c++, is_named_by_model: false, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python."}
+        - {canonical_job_id: read, skill_key: python, matched_alias: python, is_named_by_model: true, quote: "We use Go, JavaScript and CI/CD. C++ is a plus. You excel at Python."}
+        - {canonical_job_id: unread, skill_key: excel, matched_alias: Excel, is_named_by_model: false, quote: "Go to market with Excel"}
+        - {canonical_job_id: ends_with_it, skill_key: java, matched_alias: java, is_named_by_model: false, quote: "of the product that our customers see and use every single day, and we want Java"}
+        - {canonical_job_id: ends_with_it, skill_key: javascript, matched_alias: javascript, is_named_by_model: false, quote: "We use Kotlin, and JavaScript for the parts of the product that our customers see and use every single day,"}
+        - {canonical_job_id: no_spaces, skill_key: python, matched_alias: python, is_named_by_model: false, quote: ",bbbbbbbbb,ccccccccc,ddddddddd,eeeeeeeee,fffffffff,ggggggggg,hhhhhhhhh,iiiiiiiii,python,jjjjjjjjj,kkkkkkkkk,lllllllll,mmmmmmmmm,nnnnnnnnn,ooooooooo,ppppppppp,qqqqqqqqq,"}

@@ -1,0 +1,490 @@
+alias,skill_key,match
+python,python,any case
+python3,python,any case
+sql,sql,any case
+t-sql,sql,any case
+pl/sql,sql,any case
+plsql,sql,any case
+tsql,sql,any case
+R,r,needs llm
+R Python,r,as written
+Python R,r,as written
+SQL R,r,as written
+R SQL,r,as written
+rstudio,r,any case
+tidyverse,r,any case
+Scala,scala,as written
+java,java,any case
+javascript,javascript,any case
+typescript,typescript,any case
+Go,go,needs llm
+golang,go,any case
+Rust,rust,as written
+c++,cpp,any case
+c#,csharp,any case
+C,c,needs llm
+.NET,dotnet,as written
+asp.net,dotnet,any case
+dotnet,dotnet,any case
+kotlin,kotlin,any case
+php,php,any case
+bash,bash,any case
+shell scripting,bash,any case
+powershell,powershell,any case
+matlab,matlab,any case
+Julia,julia,needs llm
+SAS,sas,needs llm
+spss,spss,any case
+DAX,dax,as written
+abap,abap,any case
+Ruby,ruby,needs llm
+ruby on rails,ruby,any case
+Swift,swift,as written
+vba,vba,any case
+Snowflake,snowflake,as written
+bigquery,bigquery,any case
+big query,bigquery,any case
+databricks,databricks,any case
+redshift,redshift,any case
+microsoft fabric,microsoft-fabric,any case
+ms fabric,microsoft-fabric,any case
+Fabric,microsoft-fabric,needs llm
+onelake,microsoft-fabric,any case
+synapse,azure-synapse,any case
+clickhouse,clickhouse,any case
+duckdb,duckdb,any case
+motherduck,duckdb,any case
+EMR,amazon-emr,as written
+hbase,hbase,any case
+teradata,teradata,any case
+delta lake,delta-lake,any case
+delta tables,delta-lake,any case
+iceberg,apache-iceberg,any case
+trino,trino,any case
+presto,trino,any case
+dremio,dremio,any case
+Hive,hive,as written
+hadoop,hadoop,any case
+hdfs,hadoop,any case
+cloudera,cloudera,any case
+unity catalog,unity-catalog,any case
+Athena,athena,as written
+sap bw,sap-bw,any case
+bw/4hana,sap-bw,any case
+sap hana,sap-hana,any case
+HANA,sap-hana,as written
+s/4hana,sap-hana,any case
+datasphere,sap-datasphere,any case
+postgresql,postgresql,any case
+postgres,postgresql,any case
+mysql,mysql,any case
+sql server,sql-server,any case
+mssql,sql-server,any case
+Oracle,oracle,as written
+mongodb,mongodb,any case
+Redis,redis,as written
+elasticsearch,elasticsearch,any case
+elastic search,elasticsearch,any case
+opensearch,elasticsearch,any case
+Cassandra,cassandra,as written
+dynamodb,dynamodb,any case
+neo4j,neo4j,any case
+nosql,nosql,any case
+vector database,vector-databases,any case
+vector databases,vector-databases,any case
+vector db,vector-databases,any case
+pgvector,vector-databases,any case
+pinecone,vector-databases,any case
+weaviate,vector-databases,any case
+qdrant,vector-databases,any case
+vector search,vector-databases,any case
+dbt,dbt,any case
+sqlmesh,sqlmesh,any case
+dlt,dlt,needs llm
+dataform,dataform,any case
+apache spark,apache-spark,any case
+Spark,apache-spark,as written
+pyspark,apache-spark,any case
+spark sql,apache-spark,any case
+pandas,pandas,any case
+polars,polars,any case
+numpy,numpy,any case
+fivetran,fivetran,any case
+airbyte,airbyte,any case
+ssis,ssis,any case
+Informatica,informatica,needs llm
+informatica powercenter,informatica,any case
+talend,talend,any case
+matillion,matillion,any case
+alteryx,alteryx,any case
+dataiku,dataiku,any case
+data vault,data-vault,any case
+apache beam,apache-beam,any case
+Dataflow,dataflow,as written
+airflow,airflow,any case
+cloud composer,airflow,any case
+dagster,dagster,any case
+prefect,prefect,any case
+data factory,azure-data-factory,any case
+ADF,azure-data-factory,as written
+aws glue,aws-glue,any case
+Glue,aws-glue,as written
+step functions,aws-step-functions,any case
+argo workflows,argo-workflows,any case
+kestra,kestra,any case
+kafka,kafka,any case
+Flink,flink,as written
+apache flink,flink,any case
+kinesis,kinesis,any case
+pub/sub,pub-sub,any case
+pubsub,pub-sub,any case
+rabbitmq,rabbitmq,any case
+confluent,confluent,any case
+debezium,debezium,any case
+aws,aws,any case
+amazon web services,aws,any case
+azure,azure,any case
+gcp,google-cloud,any case
+google cloud,google-cloud,any case
+google cloud platform,google-cloud,any case
+s3,amazon-s3,any case
+aws lambda,aws-lambda,any case
+Lambda,aws-lambda,as written
+entra id,entra-id,any case
+azure ad,entra-id,any case
+azure active directory,entra-id,any case
+power bi,power-bi,any case
+powerbi,power-bi,any case
+Tableau,tableau,as written
+Looker,looker,as written
+lookml,looker,any case
+looker studio,looker-studio,any case
+google data studio,looker-studio,any case
+data studio,looker-studio,any case
+qlik,qlik,any case
+qlikview,qlik,any case
+qlik sense,qlik,any case
+qliksense,qlik,any case
+Domo,domo,as written
+redash,redash,any case
+businessobjects,sap-businessobjects,any case
+business objects,sap-businessobjects,any case
+metabase,metabase,any case
+superset,superset,any case
+grafana,grafana,any case
+quicksight,quicksight,any case
+sap analytics cloud,sap-analytics-cloud,any case
+SAC,sap-analytics-cloud,as written
+ssrs,ssrs,any case
+ssas,ssas,any case
+power query,power-query,any case
+Excel,excel,as written
+ms excel,excel,any case
+microsoft excel,excel,any case
+google sheets,google-sheets,any case
+streamlit,streamlit,any case
+plotly,plotly,any case
+matplotlib,matplotlib,any case
+microstrategy,microstrategy,any case
+Amplitude,amplitude,as written
+mixpanel,mixpanel,any case
+google analytics,google-analytics,any case
+ga4,google-analytics,any case
+google tag manager,google-tag-manager,any case
+pytorch,pytorch,any case
+tensorflow,tensorflow,any case
+keras,keras,any case
+scikit-learn,scikit-learn,any case
+sklearn,scikit-learn,any case
+catboost,catboost,any case
+xgboost,xgboost,any case
+lightgbm,lightgbm,any case
+JAX,jax,as written
+scipy,scipy,any case
+opencv,opencv,any case
+hugging face,hugging-face,any case
+huggingface,hugging-face,any case
+mlflow,mlflow,any case
+kubeflow,kubeflow,any case
+sagemaker,sagemaker,any case
+vertex ai,vertex-ai,any case
+azure machine learning,azure-machine-learning,any case
+azure ml,azure-machine-learning,any case
+weights & biases,weights-biases,any case
+wandb,weights-biases,any case
+DVC,dvc,as written
+Ray,ray,needs llm
+cuda,cuda,any case
+onnx,onnx,any case
+jupyter,jupyter,any case
+langchain,langchain,any case
+langgraph,langgraph,any case
+llamaindex,llamaindex,any case
+crewai,crewai,any case
+langsmith,langsmith,any case
+langfuse,langfuse,any case
+openai,openai-api,any case
+azure openai,azure-openai,any case
+ai foundry,azure-ai-foundry,any case
+azure ai studio,azure-ai-foundry,any case
+anthropic,anthropic-claude,any case
+claude code,anthropic-claude,any case
+claude ai,anthropic-claude,any case
+Claude,anthropic-claude,needs llm
+Gemini,google-gemini,as written
+Bedrock,amazon-bedrock,as written
+snowflake cortex,snowflake-cortex,any case
+MCP,mcp,as written
+model context protocol,mcp,any case
+vllm,vllm,any case
+n8n,n8n,any case
+RAG,rag,as written
+retrieval augmented generation,rag,any case
+retrieval-augmented generation,rag,any case
+docker,docker,any case
+kubernetes,kubernetes,any case
+k8s,kubernetes,any case
+EKS,kubernetes,as written
+AKS,kubernetes,as written
+GKE,kubernetes,as written
+openshift,openshift,any case
+podman,podman,any case
+Helm,helm,as written
+terraform,terraform,any case
+opentofu,terraform,any case
+Bicep,bicep,as written
+cloudformation,cloudformation,any case
+ansible,ansible,any case
+pulumi,pulumi,any case
+git,git,any case
+github,github,any case
+github actions,github-actions,any case
+gitlab,gitlab,any case
+azure devops,azure-devops,any case
+jenkins,jenkins,any case
+argocd,argo-cd,any case
+argo cd,argo-cd,any case
+ci/cd,ci-cd,any case
+cicd,ci-cd,any case
+ci cd,ci-cd,any case
+infrastructure as code,infrastructure-as-code,any case
+infrastructure-as-code,infrastructure-as-code,any case
+IaC,infrastructure-as-code,as written
+prometheus,prometheus,any case
+splunk,splunk,any case
+datadog,datadog,any case
+opentelemetry,opentelemetry,any case
+linux,linux,any case
+fastapi,fastapi,any case
+Flask,flask,as written
+django,django,any case
+React,react,as written
+Angular,angular,as written
+Vue,vue,needs llm
+vue.js,vue,any case
+vuejs,vue,any case
+next.js,next-js,any case
+nextjs,next-js,any case
+node.js,node-js,any case
+nodejs,node-js,any case
+spring boot,spring-boot,any case
+rest api,rest-apis,any case
+rest apis,rest-apis,any case
+restful,rest-apis,any case
+restful apis,rest-apis,any case
+graphql,graphql,any case
+salesforce,salesforce,any case
+hubspot,hubspot,any case
+SAP,sap,as written
+dynamics 365,dynamics-365,any case
+Workday,workday,as written
+jira,jira,any case
+Confluence,confluence,as written
+power automate,power-automate,any case
+power platform,power-platform,any case
+power apps,power-apps,any case
+powerapps,power-apps,any case
+zapier,zapier,any case
+google ads,google-ads,any case
+datahub,datahub,any case
+celonis,celonis,any case
+sharepoint,sharepoint,any case
+collibra,collibra,any case
+Purview,microsoft-purview,as written
+llm,llms,any case
+llms,llms,any case
+large language model,llms,any case
+large language models,llms,any case
+ai agents,ai-agents,any case
+agentic,ai-agents,any case
+agentic ai,ai-agents,any case
+prompt engineering,prompt-engineering,any case
+machine learning,machine-learning,any case
+maschinelles lernen,machine-learning,any case
+machinelles lernen,machine-learning,any case
+maskininlärning,machine-learning,any case
+aprendizaje automático,machine-learning,any case
+apprentissage automatique,machine-learning,any case
+deep learning,deep-learning,any case
+aprendizaje profundo,deep-learning,any case
+generative ai,generative-ai,any case
+genai,generative-ai,any case
+gen ai,generative-ai,any case
+generative ki,generative-ai,any case
+generativ ai,generative-ai,any case
+ia generativa,generative-ai,any case
+ia générative,generative-ai,any case
+generatieve ai,generative-ai,any case
+NLP,nlp,as written
+natural language processing,nlp,any case
+computer vision,computer-vision,any case
+reinforcement learning,reinforcement-learning,any case
+mlops,mlops,any case
+llmops,llmops,any case
+devops,devops,any case
+dataops,dataops,any case
+etl,etl-elt,any case
+elt,etl-elt,any case
+data modeling,data-modeling,any case
+data modelling,data-modeling,any case
+dimensional modeling,data-modeling,any case
+dimensional modelling,data-modeling,any case
+kimball,data-modeling,any case
+star schema,data-modeling,any case
+datamodellering,data-modeling,any case
+datenmodellierung,data-modeling,any case
+datenmodelle,data-modeling,any case
+datamodellen,data-modeling,any case
+datamodeller,data-modeling,any case
+modelado de datos,data-modeling,any case
+modelización de datos,data-modeling,any case
+modélisation de données,data-modeling,any case
+modélisation des données,data-modeling,any case
+data warehouse,data-warehousing,any case
+data warehouses,data-warehousing,any case
+data warehousing,data-warehousing,any case
+datawarehouse,data-warehousing,any case
+DWH,data-warehousing,as written
+datalager,data-warehousing,any case
+data-warehouse-systeme,data-warehousing,any case
+entrepôt de données,data-warehousing,any case
+entrepôts de données,data-warehousing,any case
+almacén de datos,data-warehousing,any case
+lakehouse,data-lakehouse,any case
+data lakehouse,data-lakehouse,any case
+data lake,data-lake,any case
+data lakes,data-lake,any case
+datalake,data-lake,any case
+data mesh,data-mesh,any case
+data governance,data-governance,any case
+gobierno del dato,data-governance,any case
+gobierno de datos,data-governance,any case
+gouvernance des données,data-governance,any case
+data quality,data-quality,any case
+datenqualität,data-quality,any case
+datakvalitet,data-quality,any case
+datakwaliteit,data-quality,any case
+calidad de datos,data-quality,any case
+calidad del dato,data-quality,any case
+calidad de los datos,data-quality,any case
+qualité des données,data-quality,any case
+data visualization,data-visualization,any case
+data visualisation,data-visualization,any case
+datenvisualisierung,data-visualization,any case
+datavisualisering,data-visualization,any case
+datavisualisatie,data-visualization,any case
+visualización de datos,data-visualization,any case
+visualisation de données,data-visualization,any case
+visualisation des données,data-visualization,any case
+statistics,statistics,any case
+statistical modeling,statistics,any case
+statistical modelling,statistics,any case
+statistical analysis,statistics,any case
+statistik,statistics,any case
+statistiek,statistics,any case
+estadística,statistics,any case
+statistiques,statistics,any case
+forecasting,forecasting,any case
+a/b testing,a-b-testing,any case
+a/b tests,a-b-testing,any case
+ab testing,a-b-testing,any case
+causal inference,causal-inference,any case
+agile,agile,any case
+scrum,agile,any case
+kanban,agile,any case
+gdpr,gdpr,any case
+dsgvo,gdpr,any case
+rgpd,gdpr,any case
+AVG,gdpr,as written
+ai,,ignored
+artificial intelligence,,ignored
+ia,,ignored
+ki,,ignored
+ml,,ignored
+cloud,,ignored
+data,,ignored
+analytics,,ignored
+bi,,ignored
+business intelligence,,ignored
+reporting,,ignored
+data analysis,,ignored
+data analytics,,ignored
+data science,,ignored
+data engineering,,ignored
+data pipelines,,ignored
+pipelines,,ignored
+data platform,,ignored
+data platforms,,ignored
+big data,,ignored
+api,,ignored
+apis,,ignored
+it,,ignored
+software,,ignored
+software engineering,,ignored
+software development,,ignored
+microsoft,,ignored
+google,,ignored
+saas,,ignored
+crm,,ignored
+erp,,ignored
+automation,,ignored
+dashboards,,ignored
+databases,,ignored
+data management,,ignored
+data architecture,,ignored
+data integration,,ignored
+data strategy,,ignored
+data infrastructure,,ignored
+advanced analytics,,ignored
+predictive analytics,,ignored
+technology,,ignored
+architecture,,ignored
+backend,,ignored
+agents,,ignored
+json,,ignored
+ms office,,ignored
+microsoft office,,ignored
+office,,ignored
+microsoft 365,,ignored
+word,,ignored
+powerpoint,,ignored
+google docs,,ignored
+google workspace,,ignored
+optimization,,ignored
+data transformation,,ignored
+data mining,,ignored
+cloud infrastructure,,ignored
+data model,,ignored
+html,,ignored
+css,,ignored
+iot,,ignored
+gpu,,ignored
+make,,ignored
+sigma,,ignored
+embeddings,,ignored
+transformers,,ignored
+streaming,,ignored
+observability,,ignored
+cybersecurity,,ignored
+robotics,,ignored
+microservices,,ignored

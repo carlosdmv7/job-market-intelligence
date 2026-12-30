@@ -48,7 +48,8 @@
 | `staging.int_job_postings_deduplicated` | dedup | one **canonical** posting (cross-source) |
 | `marts.FT_JOB_POSTING` | fact | one canonical posting (current state) + enrichment |
 | `marts.FT_JOB_SNAPSHOT_DAILY` | fact | one source posting per **observed day** |
-| `marts.DT_COMPANY / DT_SOURCE / DT_DATE` | dimensions | — |
+| `marts.FT_JOB_SKILL` | fact | one **skill an advert names**, per canonical posting, with its quote ([ADR 0015](adr/0015-skills-are-looked-up-in-the-advert.md)) |
+| `marts.DT_COMPANY / DT_SOURCE / DT_DATE / DT_SKILL` | dimensions | — |
 
 ## Identity & keys
 
