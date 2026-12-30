@@ -40,6 +40,10 @@ EUROPE = (
     *("SI", "SK"),
 )
 
+#: Answers from these prompts were often wrong about languages and did not tell a
+#: must-have from a plus (ADR 0016). Such a role counts as not read yet.
+OLD_PROMPTS = ("enrich/v1", "enrich/v2")
+
 #: Under this many open roles, something upstream is broken: do not publish.
 MIN_ROLES = 300
 
@@ -57,7 +61,7 @@ select
     cast(p.last_seen_at as date) as last_seen_on,
     p.salary_raw,
     p.detected_language,
-    p.is_enriched,
+    p.is_enriched and not list_contains(?, p.enrichment_prompt_version) as is_read,
     p.seniority, p.employment_type, p.remote_policy,
     p.is_remote_raw,
     p.working_languages
@@ -156,12 +160,12 @@ def role_record(row: dict[str, Any], skills: list[list[int]]) -> dict[str, Any]:
         "seen": _tidy(row["last_seen_on"]),
         "pay": row["salary_raw"],
         "written": row["detected_language"],
-        "read": bool(row["is_enriched"]) or None,
+        "read": bool(row["is_read"]) or None,
         "kind": _first(_KINDS, row["title"]),
         "level": _known(row["seniority"]) or _first(_LEVELS, row["title"]),
         "contract": _known(row["employment_type"]),
         "remote": _known(row["remote_policy"]) or ("remote" if row["is_remote_raw"] else None),
-        "languages": row["working_languages"] or None,
+        "languages": (row["working_languages"] if row["is_read"] else None) or None,
         "skills": skills or None,
     }
     return {k: v for k, v in record.items() if v is not None}
@@ -169,7 +173,7 @@ def role_record(row: dict[str, Any], skills: list[list[int]]) -> dict[str, Any]:
 
 def build(wh: Warehouse, *, minimum: int = MIN_ROLES) -> dict[str, Any]:
     """Every file of the site's data, by name."""
-    rows = wh.query(_ROLES_SQL, [list(PUBLIC_SOURCES), list(EUROPE)])
+    rows = wh.query(_ROLES_SQL, [list(OLD_PROMPTS), list(PUBLIC_SOURCES), list(EUROPE)])
     if len(rows) < minimum:
         raise SystemExit(f"only {len(rows)} open roles, under {minimum}: refusing to publish")
     ids = {r["canonical_job_id"]: r["canonical_job_id"][:_ID_LENGTH] for r in rows}
@@ -232,7 +236,7 @@ def _meta(wh: Warehouse, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "run": run[0]["recorded_at"].astimezone(UTC).isoformat() if run else None,
         "last_seen": max(_tidy(r["last_seen_on"]) for r in rows),
         "roles": len(rows),
-        "read": sum(bool(r["is_enriched"]) for r in rows),
+        "read": sum(bool(r["is_read"]) for r in rows),
         "by_source": {s: n for s in PUBLIC_SOURCES if (n := sum(r["source"] == s for r in rows))},
         "boards": {"listed": boards[0]["listed"], "answered": answered[0]["answered"]},
         "checks": {"passed": run[0]["tests_passed"], "total": run[0]["tests_total"]}

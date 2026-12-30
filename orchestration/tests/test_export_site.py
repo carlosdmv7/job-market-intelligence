@@ -23,7 +23,7 @@ ROW = {
     "last_seen_on": date(2026, 12, 30),
     "salary_raw": None,
     "detected_language": "en",
-    "is_enriched": False,
+    "is_read": False,
     "seniority": None,
     "employment_type": "unknown",
     "remote_policy": None,
@@ -77,9 +77,9 @@ def wh(tmp_path):
             'Utrecht' as location_raw, if(i = 0, 'adzuna', 'ats') as source,
             'https://acme.example/' || i as apply_url, 'https://acme.example' as source_url,
             now() as posted_at, now() as last_seen_at, null::varchar as salary_raw,
-            'en' as detected_language, false as is_enriched, null::varchar as seniority,
+            'en' as detected_language, true as is_enriched, if(i = 4, 'enrich/v2', 'enrich/v3') as enrichment_prompt_version, null::varchar as seniority,
             null::varchar as employment_type, null::varchar as remote_policy,
-            null::boolean as is_remote_raw, null::varchar[] as working_languages,
+            null::boolean as is_remote_raw, ['en'] as working_languages,
             i <> 1 as is_active, i <> 2 as is_target_role
         from range(7) t(i)""")
     db.execute(
@@ -107,6 +107,9 @@ def test_only_open_data_roles_of_public_sources_are_written(wh, tmp_path):
         len(files["roles"]) == 3
     )  # of 7: a private source, a closed one, not a data role, not in Europe
     assert all(r["skills"] == [[0, 1]] for r in files["roles"])
+    # One of them was read with a prompt that got languages wrong.
+    assert files["meta"]["read"] == 2
+    assert sum("languages" in r for r in files["roles"]) == 2
     published = {r["id"] for r in files["roles"]}
     quoted = {i for name, body in files.items() if name.startswith("quotes/") for i in body}
     assert quoted == published

@@ -27,7 +27,7 @@ export default function Page() {
     <div className="how">
       <div className="lede">
         <h1>Every requirement links back to the ad it came from</h1>
-        <p>{number(m.roles)} open data roles, last read on {day(m.last_seen)}. The model has read {percent(m.read, m.roles)} of them; the rest say “not read yet”.</p>
+        <p>{number(m.roles)} open data roles, last read on {day(m.last_seen)}. {m.read ? `The model has read ${percent(m.read, m.roles)} of them; the rest say “not read yet”.` : "The model has just started reading them, so must-haves and languages still say “not read yet”."}</p>
       </div>
       <section>
         <h2>From job board to this page</h2>

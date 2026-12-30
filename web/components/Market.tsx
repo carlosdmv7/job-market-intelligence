@@ -110,17 +110,18 @@ function Countries({ roles, data: { catalogue } }: { roles: Role[]; data: Pick<S
     }).sort((a, b) => b.roles - a.roles);
   }, [roles, catalogue]);
   if (rows.length < 2) return null;
+  const languages = rows.some((r) => r.read >= ENOUGH);
   return (
     <section>
-      <h2>Where English is enough, and what each country asks for more</h2>
+      <h2>{languages ? "Where English is enough, and what each country asks for more" : "What each country asks for more"}</h2>
       <div className="scroll" tabIndex={0} role="region" aria-label="Countries compared">
         <table>
-          <thead><tr><th scope="col">Country</th><th scope="col">English is enough</th><th scope="col">More common there than elsewhere</th></tr></thead>
+          <thead><tr><th scope="col">Country</th>{languages && <th scope="col">English is enough</th>}<th scope="col">More common there than elsewhere</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.code}>
                 <th scope="row">{country(r.code)}</th>
-                <td>{r.read >= ENOUGH ? <><b>{percent(r.english, r.read)}</b> <span className="muted small">of {r.read} read</span></> : <span className="muted small">{r.read ? `Only ${r.read} read so far` : "Not read yet"}</span>}</td>
+                {languages && <td>{r.read >= ENOUGH ? <><b>{percent(r.english, r.read)}</b> <span className="muted small">of {r.read} read</span></> : <span className="muted small">{r.read ? `Only ${r.read} read so far` : "Not read yet"}</span>}</td>}
                 <td>{r.own.map((d) => catalogue.skills[d.skill]!.name).join(", ") || "–"}</td>
               </tr>
             ))}
