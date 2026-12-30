@@ -39,6 +39,11 @@ class JobSource(StrEnum):
     ITJOBS = "itjobs"
 
 
+#: Sources we may read for a personal job search but not publish (ADR 0014).
+#: Mirrored by the dbt var ``private_sources``; test_private_sources.py checks.
+PRIVATE_SOURCES: frozenset[JobSource] = frozenset({JobSource.ADZUNA})
+
+
 # ---------------------------------------------------------------------------
 # Enrichment vocabularies (LLM output). Keep these tight and stable: the
 # enrichment prompt enumerates exactly these values, and changing a member is a

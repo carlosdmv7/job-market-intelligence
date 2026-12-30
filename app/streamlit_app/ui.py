@@ -146,24 +146,20 @@ SENIORITY_LABELS = {
 
 
 def market_wide(alias: str = "") -> str:
-    """SQL predicate: rows read from a market's boards, not from a list of employers.
+    """SQL predicate for trends: leave out the employers' own boards.
 
-    Ireland has no open job board (Adzuna has no Irish site), so its roles come
-    only from employers' own job boards — the ``ats`` source, which every market
-    has some of. That answers "what can I apply to in Dublin?", which is why Ireland is in every
-    list; it does not answer "what does Ireland's market ask for?", so it is
-    kept out of every chart that sets markets side by side or reads a trend. Its
-    first sweep would also have landed as ~20 roles "posted" in a single day.
+    They were added in December 2026, hundreds of roles in one day. In a trend
+    that day would read as the market jumping. Lists and shares of what is open
+    today include them.
     """
     return f"{alias + '.' if alias else ''}source <> 'ats'"
 
 
 IRELAND_NOTE = (
     "**Ireland is a list of employers, not the market.** No job board with an open "
-    "API covers it, so its roles come from companies' own career sites — "
-    "mostly tech firms with an EMEA hub in Dublin. Every role here is real and open; "
-    "the mix is what those employers ask for, not what Ireland does, so Ireland is "
-    "left out of the charts that compare markets."
+    "API covers it, so its roles come only from companies' own career sites, mostly "
+    "tech firms with a hub in Dublin. Every role here is real and open; the mix is "
+    "what those employers ask for, not what Ireland does."
 )
 
 

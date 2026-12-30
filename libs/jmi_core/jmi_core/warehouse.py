@@ -21,6 +21,7 @@ import duckdb
 
 from jmi_core.roles import TARGET_ROLE_PATTERN
 from jmi_core.schema.enrichment import JobEnrichment
+from jmi_core.schema.enums import PRIVATE_SOURCES
 from jmi_core.schema.raw import JobPosting
 
 if TYPE_CHECKING:
@@ -204,12 +205,14 @@ class Warehouse:
 
         The ordering is the whole point of this query: the LLM is quota-capped,
         so what it reads first decides what the app can actually show. Two
-        filters, both learned the hard way:
+        filters and one order, all learned the hard way:
 
         * **Data roles only.** The free boards hand back their entire catalogue,
           so without this the quota goes to Steuerberater and hotel managers and
           the stack-overlap ranking stays empty. Same pattern as the scrapers
           and the ``jmi_is_target_role`` dbt macro, from one definition.
+        * **No private sources.** Their roles are never shown (ADR 0014), so
+          reading them would spend the quota on answers nobody sees.
         * **Freshest sighting first.** An earlier version ordered NL rows first,
           because the visa signal was the product. It isn't, and enriching a
           posting that left the board weeks ago buys nothing.
@@ -227,10 +230,11 @@ class Warehouse:
         LEFT JOIN raw.raw_job_enrichment e USING (content_hash)
         WHERE e.content_hash IS NULL
           AND regexp_matches(COALESCE(l.title, ''), ?, 'i')
+          AND NOT list_contains(?, l.source)
         ORDER BY l.scraped_at DESC
         LIMIT ?
         """
-        return self.query(sql, [TARGET_ROLE_PATTERN.pattern, limit])
+        return self.query(sql, [TARGET_ROLE_PATTERN.pattern, sorted(PRIVATE_SOURCES), limit])
 
     def query(self, sql: str, params: Sequence[Any] | None = None) -> list[dict[str, Any]]:
         """Run a query and return rows as dicts."""

@@ -13,6 +13,8 @@
 
 with postings as (
     select * from {{ ref('stg_job_postings') }}
+    -- Everything downstream of here is published (ADR 0014).
+    where not {{ jmi_is_private_source('source') }}
 ),
 
 latest_per_source_posting as (

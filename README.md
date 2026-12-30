@@ -183,7 +183,7 @@ IND sponsor register ──scraper──► dbt seed         raw.raw_job_enrichm
 | `arbeitnow` | Remote-first boards, DE-leaning | none |
 | `remoteok` | Remote-first boards | none |
 | `jobtech` | Sweden (Platsbanken, public employment service) | none |
-| `adzuna` | Per-country local corpora — NL, DE, ES | free key |
+| `adzuna` | NL, DE, ES. **Private:** read for personal job search, never published ([ADR 0014](docs/adr/0014-some-sources-are-private.md)) | free key |
 | `ats` | 251 employers' own job boards, with roles in NL, ES, SE, IE and DE | none |
 
 **Employers' boards are a sample of employers, not a market.** Companies publish
@@ -272,7 +272,7 @@ and market trends accumulate one snapshot per day.
 | Contracts (Pydantic v2, `content_hash`, `SCHEMA_VERSION`) | Production-grade: versioned, hash-stable, 100% typed |
 | IND sponsor cross-reference | Production-grade: deterministic, tested, auditable by KvK |
 | dbt medallion (dedup grain, quality tests) | Production-grade: 53 data tests incl. grain, invariant and liveness tests |
-| Ingestion breadth | Demo: 6 operational sources (3 remote boards + JobTech SE + Adzuna NL/DE/ES + 251 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
+| Ingestion breadth | Demo: 5 public sources (3 remote boards + JobTech SE + 251 employers' own boards) — a fraction of the real market (LinkedIn/Indeed sit behind paid anti-bot) |
 | Ingestion **depth** | Uneven, measured, and surfaced in the app: Adzuna returns a ~500-character teaser per posting, JobTech the full ~4,000-character ad. The same classifier extracts ~1.0 technologies from the former and ~7.9 from the latter, so 91% of Swedish roles are stack-matchable against 30–39% of Dutch, German and Spanish ones. A source limitation, not a market fact — Market Detail says so per country rather than letting the charts imply otherwise |
 | LLM enrichment | Working, with one known regression (see [Measuring the LLM](#measuring-the-llm-not-just-using-it)). The Gemini free tier caps it at ~200 postings/day, which keeps up: 96% of open data roles read on 29 December 2026. 58% yield a tech stack, and that ceiling is source depth, not quota |
 | Orchestration | Production-shaped: a Prefect Cloud deployment with its schedule, parameters and run history, served for one pass by an hourly GitHub Actions job — the free tier has no hybrid work pools, so the compute is borrowed |
@@ -291,7 +291,7 @@ and market trends accumulate one snapshot per day.
 | [dbt/jmi](dbt/jmi) | Medallion project: staging → int dedup → `FT_`/`DT_` marts + seed |
 | [app](app) | Streamlit app (7 pages, top-nav) + text-to-SQL agent + the committed demo sample |
 | [evals](evals) | Golden-set eval harness (sampler, replay, metrics); scores English-sufficiency, and visa on request |
-| [docs](docs) | Architecture + 13 ADRs |
+| [docs](docs) | Architecture + 14 ADRs |
 
 ## Quickstart
 
@@ -368,6 +368,7 @@ all offline, no warehouse or LLM needed.
 11. [Market Detail absorbs the visa page](docs/adr/0011-market-detail-absorbs-the-visa-page.md)
 12. [The SQL guard is a parser, and the connection does not trust it](docs/adr/0012-the-sql-guard-is-a-parser.md)
 13. [Employers' own job boards are the main source](docs/adr/0013-employers-boards-are-the-main-source.md)
+14. [Some sources are read but not published](docs/adr/0014-some-sources-are-private.md)
 
 ## Measuring the LLM, not just using it
 

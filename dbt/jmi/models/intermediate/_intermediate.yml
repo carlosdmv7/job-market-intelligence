@@ -62,8 +62,9 @@ unit_tests:
     given:
       - input: ref('stg_job_postings')
         rows:
-          - {source: adzuna, source_job_id: "1", company_name: Acme, title: Data Engineer, country_code: NL, content_hash: old, description_raw: "a much longer text than the others", posted_at: 2026-11-01, scraped_at: 2026-11-20 05:00:00, scraped_date: 2026-11-20}
-          - {source: adzuna, source_job_id: "2", company_name: Acme, title: Data Engineer (m/f/d), country_code: NL, content_hash: teaser, description_raw: "short", posted_at: 2026-12-10, scraped_at: 2026-12-20 05:10:00, scraped_date: 2026-12-20}
+          - {source: arbeitnow, source_job_id: "1", company_name: Acme, title: Data Engineer, country_code: NL, content_hash: old, description_raw: "a much longer text than the others", posted_at: 2026-11-01, scraped_at: 2026-11-20 05:00:00, scraped_date: 2026-11-20}
+          - {source: arbeitnow, source_job_id: "2", company_name: Acme, title: Data Engineer (m/f/d), country_code: NL, content_hash: teaser, description_raw: "short", posted_at: 2026-12-10, scraped_at: 2026-12-20 05:10:00, scraped_date: 2026-12-20}
+          - {source: adzuna, source_job_id: "9", company_name: Acme, title: Data Engineer, country_code: NL, content_hash: private, description_raw: "longest text of them all, from a source we may not publish", posted_at: 2026-12-10, scraped_at: 2026-12-20 06:00:00, scraped_date: 2026-12-20}
           - {source: ats, source_job_id: "3", company_name: ACME, title: Data Engineer, country_code: NL, content_hash: full, description_raw: "the full advert", posted_at: 2026-12-12, scraped_at: 2026-12-20 05:00:00, scraped_date: 2026-12-20}
     expect:
       rows:

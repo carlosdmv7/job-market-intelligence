@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: FT_JOB_LEAD
+    description: >
+      Open data roles from sources that may be read but not published
+      (ADR 0014). Personal use only; the public app cannot query this schema.
+    columns:
+      - name: canonical_job_id
+        data_tests: [not_null, unique]
+      - name: url
+        data_tests: [not_null]

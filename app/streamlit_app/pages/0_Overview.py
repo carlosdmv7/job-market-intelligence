@@ -8,9 +8,9 @@ worse than no count — it reads as a number you can act on and it isn't.
 
 The stack chart used to rank technologies by raw mentions across all markets.
 That ranking was Sweden's: JobTech carries each posting's full text, where the
-LLM finds ~7 technologies, and Adzuna returns a snippet, where it finds ~2 —
-so 75 of the 94 "python" mentions were Swedish. The heatmap compares each
-market's *mix* instead, which holds whatever the depth of the text behind it.
+LLM finds ~7 technologies, and the main source elsewhere returned a snippet.
+The heatmap compares each market's *mix* instead, which holds whatever the depth
+of the text behind it.
 """
 
 from __future__ import annotations
@@ -154,11 +154,8 @@ with mix_col:
         altair_chart(heatmap_stack_mix(mix, [ui.market_label(c) for c in order]))
         st.caption(
             "Each column is one market's mix: of every technology its postings name, "
-            "the share that is this one. Markets are read at different depths — "
-            "Sweden's board gives full postings, the others a snippet — so the mix "
-            "compares fairly where raw counts would not. Remote roles are too few to "
-            "have a column, and Ireland — read from a list of employers, not its whole "
-            "market — is left out of the comparison."
+            "the share that is this one. The roles come from the boards and employers we "
+            "read, not from every company in the country. Ireland has too few to compare."
         )
     # Out of the comparison is not out of sight: Ireland gets its own line, and
     # the link opens Market Detail with it already picked.

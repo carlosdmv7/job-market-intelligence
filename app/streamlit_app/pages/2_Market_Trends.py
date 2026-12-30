@@ -16,8 +16,6 @@ import streamlit as st
 from streamlit_app import ui
 from streamlit_app.db import require_marts, run_df
 
-from jmi_core.settings import get_settings
-
 ui.configure_page("Market Trends")
 ui.page_header(
     title="Market Trends",
@@ -117,18 +115,10 @@ with c2:
         },
     )
 
-# Each Adzuna market (ES, DE, NL) is swept up to a fixed number of postings a
-# day — JMI_SCRAPE_MAX_POSTINGS, 200 — so their counts sit at that ceiling and
-# say how much was fetched, not how big the market is. "Spain leads on volume"
-# used to be printed off exactly that ceiling.
-SWEEP_CAP = get_settings().scrape_max_postings
 st.caption(
-    f"**These are sampled, not total, volumes.** Spain, Germany and the "
-    f"Netherlands are each read up to {SWEEP_CAP} postings a day, so their counts "
-    "mostly show that ceiling; Sweden stays under it. Ireland is a list of "
-    "employers' own career sites, so its count is theirs, not the country's, and it "
-    "is left out of the stack and trend comparisons below. Compare the "
-    "*Written in English* share, which holds whatever the sample size."
+    "**These are the roles we can read, not each country's total.** They come from open "
+    "job boards and from a list of employers' own career sites. Compare the *Written in "
+    "English* share, which holds whatever the sample size."
 )
 
 st.divider()
@@ -137,9 +127,7 @@ st.divider()
 st.markdown("#### Which stacks are hiring")
 st.caption(
     "Each market weighs the same: a technology's share of every stack mention in a "
-    "market, averaged across markets. Raw counts ranked Sweden — its board carries "
-    "full postings, where the LLM finds ~7 technologies, against ~2 in the snippets "
-    "the other markets give — so they are not used here."
+    "market, averaged across markets, so the market we read most does not decide it."
 )
 
 # Markets with too few read postings to have a mix (remote, today) sit out of
@@ -252,8 +240,8 @@ if len(daily) < 2:
 else:
     st.caption(
         f"{len(daily)} full sweeps. Each point is how many data roles were visible on "
-        f"the boards that day — flat by design, since each Adzuna market is read up to "
-        f"{SWEEP_CAP} postings a day. {LEFT_OUT} days are left out: the pipeline's "
+        f"the open job boards that day; employers' own boards joined in December 2026 and "
+        f"are not in the trend. {LEFT_OUT} days are left out: the pipeline's "
         "ramp-up and its partial sweeps, whose low counts were the scraper, not the market."
     )
     ui.altair_chart(

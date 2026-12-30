@@ -58,8 +58,8 @@ Tips:
   Selecting the raw list column instead returns one row per posting, including the
   empty lists of postings whose stack was never extracted, which answers nothing.
 - trends over time: group marts.FT_JOB_SNAPSHOT_DAILY by date_key.
-- country_code is ISO alpha-2 (NL, SE, DE, ES, IE, ...); local per-country corpora come
-  from adzuna (NL/DE/ES) and jobtech (SE); remote-first boards often have NULL country.
+- country_code is ISO alpha-2 (NL, SE, DE, ES, IE, ...); jobtech covers SE, and a
+  posting whose text names no country has NULL.
   Rows with source = 'ats' come from a list of employers' own job boards, not a whole
   market, and they are all there is for IE: say so in any answer that compares countries.
 """

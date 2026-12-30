@@ -11,6 +11,7 @@ with clusters as (
     from (
         select *
         from {{ ref('stg_job_postings') }}
+        where not {{ jmi_is_private_source('source') }}
         qualify row_number() over (
             partition by source, source_job_id order by scraped_at desc
         ) = 1

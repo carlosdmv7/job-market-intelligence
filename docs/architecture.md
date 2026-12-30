@@ -4,7 +4,7 @@
  6 operational sources, all via jmi_scrapers:
    Remotive, Arbeitnow, RemoteOK  (remote-first boards)      [httpx, no key]
    JobTech (Platsbanken, SE)                                 [httpx, no key]
-   Adzuna per-country (NL/DE/ES — the relocation corpora)    [httpx, free key]
+   Adzuna NL/DE/ES (private: goes to leads, not marts)       [httpx, free key]
    Employers' own job boards (251, on nine systems, in full;
      a sample of employers, not the market)                  [httpx, no key]
    (honeypot is registered but unverified — not counted, not run)
