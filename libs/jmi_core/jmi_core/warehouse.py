@@ -222,8 +222,14 @@ class Warehouse:
         return len(rows)
 
     # --- reads -----------------------------------------------------------
-    def fetch_postings_needing_enrichment(self, limit: int = 50) -> list[dict[str, Any]]:
-        """Latest content version per posting that has no enrichment row yet.
+    def fetch_postings_needing_enrichment(
+        self, limit: int = 50, *, prompt_version: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Content versions the LLM has to read, most useful first.
+
+        Those with no enrichment yet and, given ``prompt_version``, the open ones
+        read with a different prompt. Open means seen in the last week of the
+        data, as in the marts; a role that is gone is not worth reading twice.
 
         The ordering is the whole point of this query: the LLM is quota-capped,
         so what it reads first decides what the app can actually show. Two
@@ -233,7 +239,7 @@ class Warehouse:
           so without this the quota goes to Steuerberater and hotel managers and
           the stack-overlap ranking stays empty. Same pattern as the scrapers
           and the ``jmi_is_target_role`` dbt macro, from one definition.
-        * **Freshest sighting first.** An earlier version ordered NL rows first,
+        * **Open roles first, unread before read, then the freshest.** An earlier version ordered NL rows first,
           because the visa signal was the product. It isn't, and enriching a
           posting that left the board weeks ago buys nothing.
         """
@@ -242,18 +248,23 @@ class Warehouse:
             SELECT DISTINCT ON (content_hash) *
             FROM raw.raw_job_postings
             ORDER BY content_hash, scraped_at DESC
+        ),
+        dated AS (
+            SELECT *, scraped_at >= max(scraped_at) OVER () - INTERVAL 7 DAY AS is_open
+            FROM latest
         )
         SELECT l.content_hash, l.source, l.source_job_id, l.title, l.company_name,
                l.location_raw, l.country_code, l.salary_raw, l.description_raw,
                l.detected_language
-        FROM latest l
+        FROM dated l
         LEFT JOIN raw.raw_job_enrichment e USING (content_hash)
-        WHERE e.content_hash IS NULL
+        WHERE (e.content_hash IS NULL OR (l.is_open AND e.prompt_version <> ?))
           AND regexp_matches(regexp_replace(COALESCE(l.title, ''), ?, ' ', 'gi'), ?, 'i')
-        ORDER BY l.scraped_at DESC
+        ORDER BY l.is_open DESC, e.content_hash IS NULL DESC, l.scraped_at DESC
         LIMIT ?
         """
-        return self.query(sql, [MISLEADING_PATTERN.pattern, TARGET_ROLE_PATTERN.pattern, limit])
+        titles = [MISLEADING_PATTERN.pattern, TARGET_ROLE_PATTERN.pattern]
+        return self.query(sql, [prompt_version, *titles, limit])
 
     def query(self, sql: str, params: Sequence[Any] | None = None) -> list[dict[str, Any]]:
         """Run a query and return rows as dicts."""

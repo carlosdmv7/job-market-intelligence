@@ -43,6 +43,10 @@ to reach. Measured 2026-09-16:
 > ten ads per request, the share for Dutch data roles rose from 0.4% to 27%, and
 > the model often calls Dutch required and English enough in the same answer. The
 > check did its job: it found the regression with no labels. The decision stands.
+>
+> Until prompt v3 the model **was** told the detected language, one line above the
+> advert, so the two signals were less independent than this ADR says. v3 does not
+> tell it ([ADR 0016](0016-ask-the-llm-once-and-derive-the-rest.md)).
 
 A model pattern-matching on "data engineer" would answer the same way whatever
 language the ad was in. This separation has to come from reading the text.

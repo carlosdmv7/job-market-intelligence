@@ -146,3 +146,21 @@ def test_provider_errors_never_leak_the_api_key():
         "https://x/y?a=1&api_key=[REDACTED]&b=2"
     )
     assert redact("nothing sensitive here") == "nothing sensitive here"
+
+
+def test_the_gemini_key_is_not_in_the_url(monkeypatch):
+    """httpx quotes the URL in every error, and errors reach logs and the public app."""
+    import httpx
+
+    sent = {}
+
+    def post(url, **kwargs):
+        sent.update(kwargs, url=url)
+        raise httpx.ConnectError("boom")
+
+    monkeypatch.setattr(httpx, "post", post)
+    with pytest.raises(ClassificationError):
+        GeminiProvider("m", api_key="SECRET").complete(system="s", user="u")
+    assert sent["headers"] == {"x-goog-api-key": "SECRET"}
+    assert "params" not in sent
+    assert "SECRET" not in sent["url"]

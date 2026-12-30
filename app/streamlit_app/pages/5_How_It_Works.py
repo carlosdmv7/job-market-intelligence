@@ -23,6 +23,7 @@ from streamlit_app.db import require_marts, run_df
 from streamlit_app.freshness import dbt_run_facts, sponsor_seed_facts
 
 from jmi_core.settings import get_settings
+from jmi_enrichment.prompts import PROMPT_VERSION
 from jmi_enrichment.prompts import SYSTEM_PROMPT as ENRICHMENT_PROMPT
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -175,7 +176,7 @@ st.markdown("#### 3 · How the classifier thinks — the actual prompt")
 settings = get_settings()
 st.caption(
     f"Live configuration: provider `{settings.llm_provider}` · model `{settings.llm_model}` · "
-    f"prompt version `{settings.enrichment_prompt_version}`. Imported straight from the "
+    f"prompt version `{PROMPT_VERSION}`. Imported straight from the "
     "enrichment package below — this is the exact prompt in production, never a copy."
 )
 with st.expander("Show the full system prompt"):

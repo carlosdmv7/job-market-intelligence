@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from jmi_core.schema import RemotePolicy, Seniority, VisaSponsorship, VisaSponsorshipStatus
 from jmi_core.settings import Settings
 from jmi_enrichment.classifier import JobClassifier
@@ -238,3 +240,24 @@ def test_a_failing_batch_counts_as_one_failure_not_ten():
 
     assert list(clf.classify_many([_posting(i) for i in range(1, 21)])) == []
     assert provider.calls == JobClassifier.MAX_CONSECUTIVE_FAILURES
+
+
+@pytest.mark.parametrize(
+    ("answered", "text", "kept", "english_enough"),
+    [
+        (["sv", "en"], "Vi söker en analytiker som kan SQL.", ["sv"], False),
+        (["sv", "en"], "Du talar svenska och <b>engelska</b>.", ["sv", "en"], False),
+        (["en"], "Språk: flytande engelska.", ["en"], True),
+        (["en"], "Vi söker en analytiker som kan SQL.", ["sv"], False),
+    ],
+)
+def test_english_is_required_only_if_the_advert_names_it(answered, text, kept, english_enough):
+    result = LLMJobClassification(
+        visa=VisaSponsorship(status=VisaSponsorshipStatus.UNCLEAR, confidence=0.1),
+        required_languages=answered,
+    )
+    clf = JobClassifier(Settings(), provider=FakeProvider(result))
+    e = clf.classify({**POSTING, "detected_language": "sv", "description_raw": text})
+    assert (e.working_languages, e.english_sufficient) == (kept, english_enough)
+    assert e.requires_local_language is not english_enough
+    assert e.raw_response is not None and e.raw_response["required_languages"] == answered

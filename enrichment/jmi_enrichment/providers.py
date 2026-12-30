@@ -36,9 +36,9 @@ class ClassificationError(RuntimeError):
     """Raised when a provider refuses or returns no parseable output."""
 
 
-# Gemini authenticates with a `key=` query parameter, so httpx's error messages
-# embed the API key in the failing URL. Those messages are surfaced verbatim in
-# the Streamlit app, which is public — so every provider error is scrubbed
+# Gemini also accepts its key in the URL, and httpx quotes the URL in every
+# error. The key is sent in a header now, which an error does not quote, but a
+# message can still reach the public app, so every provider error is scrubbed
 # before it becomes an exception message.
 #
 # ``motherduck_token`` is in the list for the same reason: the warehouse layer
@@ -211,7 +211,11 @@ class GeminiProvider:
                     time.sleep(wait)
             try:
                 resp = httpx.post(
-                    url, params={"key": self.api_key}, json=payload, timeout=self.timeout
+                    url,
+                    # Not in the URL, which httpx prints in every error.
+                    headers={"x-goog-api-key": self.api_key},
+                    json=payload,
+                    timeout=self.timeout,
                 )
                 self._last_call = time.monotonic()
             except httpx.HTTPError as exc:
