@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 import duckdb
 
-from jmi_core.roles import TARGET_ROLE_PATTERN
+from jmi_core.roles import MISLEADING_PATTERN, TARGET_ROLE_PATTERN
 from jmi_core.schema.enrichment import JobEnrichment
 from jmi_core.schema.raw import BoardRead, JobPosting
 
@@ -249,11 +249,11 @@ class Warehouse:
         FROM latest l
         LEFT JOIN raw.raw_job_enrichment e USING (content_hash)
         WHERE e.content_hash IS NULL
-          AND regexp_matches(COALESCE(l.title, ''), ?, 'i')
+          AND regexp_matches(regexp_replace(COALESCE(l.title, ''), ?, ' ', 'gi'), ?, 'i')
         ORDER BY l.scraped_at DESC
         LIMIT ?
         """
-        return self.query(sql, [TARGET_ROLE_PATTERN.pattern, limit])
+        return self.query(sql, [MISLEADING_PATTERN.pattern, TARGET_ROLE_PATTERN.pattern, limit])
 
     def query(self, sql: str, params: Sequence[Any] | None = None) -> list[dict[str, Any]]:
         """Run a query and return rows as dicts."""
