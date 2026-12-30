@@ -32,6 +32,14 @@ DEFAULT_OUT = _REPO_ROOT / "web" / "public" / "data"
 #: The sources whose terms let us show their roles, with a link back.
 PUBLIC_SOURCES = ("ats", "jobtech", "arbeitnow", "remotive", "remoteok")
 
+#: The site is about jobs in Europe. A role with no country is open to all of it, or
+#: remote; one that names a country elsewhere is not for its readers.
+EUROPE = (
+    *("AT", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR", "HR"),
+    *("HU", "IE", "IS", "IT", "LI", "LT", "LU", "LV", "MT", "NL", "NO", "PL", "PT", "RO", "SE"),
+    *("SI", "SK"),
+)
+
 #: Under this many open roles, something upstream is broken: do not publish.
 MIN_ROLES = 300
 
@@ -58,6 +66,7 @@ left join marts.FT_JOB_LIFECYCLE l
     on l.source = p.source and l.source_job_id = p.source_job_id
 where p.is_active and p.is_target_role
   and list_contains(?, p.source)
+  and (p.country_code is null or list_contains(?, p.country_code))
 order by p.canonical_job_id
 """
 
@@ -160,7 +169,7 @@ def role_record(row: dict[str, Any], skills: list[list[int]]) -> dict[str, Any]:
 
 def build(wh: Warehouse, *, minimum: int = MIN_ROLES) -> dict[str, Any]:
     """Every file of the site's data, by name."""
-    rows = wh.query(_ROLES_SQL, [list(PUBLIC_SOURCES)])
+    rows = wh.query(_ROLES_SQL, [list(PUBLIC_SOURCES), list(EUROPE)])
     if len(rows) < minimum:
         raise SystemExit(f"only {len(rows)} open roles, under {minimum}: refusing to publish")
     ids = {r["canonical_job_id"]: r["canonical_job_id"][:_ID_LENGTH] for r in rows}
@@ -214,11 +223,13 @@ def _meta(wh: Warehouse, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "where read_at > (select max(read_at) from raw.raw_board_read) - interval 12 hour"
     )
     run = wh.query(
-        "select tests_passed, tests_total from meta.pipeline_run "
+        "select tests_passed, tests_total, recorded_at from meta.pipeline_run "
         "where tests_total > 0 order by recorded_at desc limit 1"
     )
     return {
         "generated_at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
+        # Which build of the marts this is, so an unchanged one is not deployed again.
+        "run": run[0]["recorded_at"].astimezone(UTC).isoformat() if run else None,
         "last_seen": max(_tidy(r["last_seen_on"]) for r in rows),
         "roles": len(rows),
         "read": sum(bool(r["is_enriched"]) for r in rows),

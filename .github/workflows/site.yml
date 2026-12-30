@@ -1,0 +1,108 @@
+name: Site
+
+# Builds the website from the marts and puts it on Cloudflare (ADR 0018).
+#
+# It follows the pipeline. That workflow wakes up every hour and is mostly idle,
+# so the build stops early when the marts are the ones already published.
+#
+# Off until the repository variable CLOUDFLARE_ENABLED is "true". It needs the
+# secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and the variable
+# SITE_URL (no slash at the end).
+
+on:
+  workflow_run:
+    workflows: [Pipeline]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ["web/**", "orchestration/jmi_flows/export_site.py", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build and publish
+    if: >-
+      vars.CLOUDFLARE_ENABLED == 'true'
+      && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3.2.4
+        with:
+          enable-cache: true
+
+      - name: Install workspace
+        run: uv python install 3.13 && uv sync --all-packages
+
+      # The warehouse token is given to this step alone.
+      - name: Write the data
+        run: uv run python -m jmi_flows.export_site
+        env:
+          motherduck_token: ${{ secrets.MOTHERDUCK_TOKEN }}
+          JMI_DUCKDB_DATABASE: md:job-market-intelligence
+
+      - name: Is there anything new?
+        id: news
+        run: |
+          new=$(jq -r .run web/public/data/meta.json)
+          old=$(curl -fsS "$SITE/data/meta.json" | jq -r .run || true)
+          echo "built $new, published $old"
+          if [ "$EVENT" = workflow_run ] && [ "$new" = "$old" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          EVENT: ${{ github.event_name }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.news.outputs.skip != 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build
+        if: steps.news.outputs.skip != 'true'
+        working-directory: web
+        run: npm ci && npm run build
+
+      # On the real data, before anybody else sees it.
+      - name: Test in a browser
+        if: steps.news.outputs.skip != 'true'
+        working-directory: web
+        run: npx playwright install --with-deps chromium && npm run e2e
+
+      - name: Publish
+        if: steps.news.outputs.skip != 'true'
+        working-directory: web
+        run: npx wrangler deploy
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # A green deploy only says files were sent. Ask for them as a visitor would.
+      - name: Check the live site
+        if: steps.news.outputs.skip != 'true'
+        run: |
+          want=$(jq -r .generated_at web/public/data/meta.json)
+          for path in / /market/ /how/ /data/roles.json; do
+            curl -fsS --retry 6 --retry-delay 5 --retry-all-errors -o /dev/null -w "%{http_code} $path\n" "$SITE$path"
+          done
+          for _ in 1 2 3 4 5 6; do
+            [ "$(curl -fsS "$SITE/data/meta.json" | jq -r .generated_at)" = "$want" ] && exit 0
+            sleep 5
+          done
+          echo "::error::the live site still serves older data"; exit 1

@@ -73,7 +73,7 @@ def wh(tmp_path):
     db.execute("""
         create table marts.FT_JOB_POSTING as
         select md5(i::varchar) as canonical_job_id, 'job ' || i as source_job_id,
-            'Data Engineer' as title, 'Acme' as company_name, 'NL' as country_code,
+            'Data Engineer' as title, 'Acme' as company_name, if(i = 3, 'US', 'NL') as country_code,
             'Utrecht' as location_raw, if(i = 0, 'adzuna', 'ats') as source,
             'https://acme.example/' || i as apply_url, 'https://acme.example' as source_url,
             now() as posted_at, now() as last_seen_at, null::varchar as salary_raw,
@@ -81,7 +81,7 @@ def wh(tmp_path):
             null::varchar as employment_type, null::varchar as remote_policy,
             null::boolean as is_remote_raw, null::varchar[] as working_languages,
             i <> 1 as is_active, i <> 2 as is_target_role
-        from range(6) t(i)""")
+        from range(7) t(i)""")
     db.execute(
         "create table marts.FT_JOB_LIFECYCLE (source varchar, source_job_id varchar, opened_on date)"
     )
@@ -103,7 +103,9 @@ def wh(tmp_path):
 def test_only_open_data_roles_of_public_sources_are_written(wh, tmp_path):
     files = build(wh, minimum=1)
     assert "adzuna" not in PUBLIC_SOURCES
-    assert len(files["roles"]) == 3  # of 6: one private, one closed, one not a data role
+    assert (
+        len(files["roles"]) == 3
+    )  # of 7: a private source, a closed one, not a data role, not in Europe
     assert all(r["skills"] == [[0, 1]] for r in files["roles"])
     published = {r["id"] for r in files["roles"]}
     quoted = {i for name, body in files.items() if name.startswith("quotes/") for i in body}

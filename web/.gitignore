@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+public/data/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.wrangler/
