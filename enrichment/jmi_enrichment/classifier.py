@@ -7,12 +7,14 @@ class adds lineage/cost metadata and builds the full ``JobEnrichment``.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from jmi_core import SCHEMA_VERSION
 from jmi_core.logging import get_logger
 from jmi_core.schema import JobEnrichment, JobSource
+from jmi_core.text import strip_html
 from jmi_enrichment.models import LLMBatchClassification, LLMJobClassification
 from jmi_enrichment.prompts import (
     PROMPT_VERSION,
@@ -35,6 +37,29 @@ if TYPE_CHECKING:
     from jmi_core.settings import Settings
 
 log = get_logger(__name__)
+
+
+#: "English" in the languages adverts are written in.
+_NAMES_ENGLISH = re.compile(
+    r"\b(english|engels|englisch|engelsk|ingl[eéê]s|anglais)", re.IGNORECASE
+)
+
+
+def _languages_the_advert_supports(
+    codes: list[str] | None, posting: dict[str, Any]
+) -> list[str] | None:
+    """The required languages, without an English that nobody asked for.
+
+    The model adds it out of habit: in 11 of 38 adverts in Swedish, Dutch, German
+    and Spanish, the text never mentions English. That can be looked up, so it is.
+    """
+    written = posting.get("detected_language")
+    if not codes or "en" not in codes or written in (None, "en"):
+        return codes
+    text = f"{posting.get('title') or ''} {strip_html(posting.get('description_raw')) or ''}"
+    if _NAMES_ENGLISH.search(text):
+        return codes
+    return [c for c in codes if c != "en"] or [written]
 
 
 class JobClassifier:
@@ -140,6 +165,10 @@ class JobClassifier:
     def _to_enrichment(
         self, posting: dict[str, Any], result: LLMJobClassification, usage: Any
     ) -> JobEnrichment:
+        languages = _languages_the_advert_supports(result.working_languages, posting)
+        # Asked for English alone, in an advert that never names it: the language
+        # it is written in is the one left, and both answers follow from that.
+        changed = languages != result.working_languages and result.english_sufficient
         return JobEnrichment(
             content_hash=posting["content_hash"],
             source=JobSource(posting["source"]),
@@ -158,9 +187,9 @@ class JobClassifier:
             remote_policy=result.remote_policy,
             technologies=result.technologies,
             visa=result.visa,
-            requires_local_language=result.requires_local_language,
-            working_languages=result.working_languages,
-            english_sufficient=result.english_sufficient,
+            requires_local_language=True if changed else result.requires_local_language,
+            working_languages=languages,
+            english_sufficient=False if changed else result.english_sufficient,
             relocation_support=result.relocation_support,
             enrichment_confidence=result.enrichment_confidence,
             raw_response=result.model_dump(mode="json"),
