@@ -33,6 +33,7 @@ from prefect.runtime import flow_run
 
 from jmi_core.logging import configure_logging
 from jmi_core.settings import get_settings
+from jmi_core.warehouse import Warehouse
 from jmi_flows.dbt_status import DEFAULT_RUN_RESULTS, record, summarize
 from jmi_flows.pipeline import enrich_pending, ingest_source
 
@@ -59,6 +60,18 @@ ENRICH_LIMIT = 200
 #: Prefect Cloud rejects a single log message over 25,000 characters, and a
 #: full dbt build prints more than that; the summary is at the end anyway.
 _MAX_LOG_CHARS = 20_000
+
+
+@task(retries=2, retry_delay_seconds=[30, 120], task_run_name="prepare-warehouse")
+def prepare_warehouse() -> None:
+    """Create any raw table the code on main expects and the warehouse lacks.
+
+    Every statement is IF NOT EXISTS. dbt reads these tables as sources, so one
+    created by hand after a merge meant a failed build until somebody did it.
+    """
+    settings = get_settings()
+    with Warehouse(settings.duckdb_database, motherduck_token=settings.motherduck_token) as wh:
+        wh.init_schema()
 
 
 def source_label(source: str, country: str | None) -> str:
@@ -122,6 +135,8 @@ def daily(
     settings = get_settings()
     configure_logging(level=settings.log_level, json=settings.log_json)
     logger = get_run_logger()
+
+    prepare_warehouse()
 
     failed: list[str] = []
     for source, country in SOURCES:

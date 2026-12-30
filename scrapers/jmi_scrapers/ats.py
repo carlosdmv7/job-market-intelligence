@@ -30,9 +30,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from jmi_core import SCHEMA_VERSION
 from jmi_core.logging import get_logger
 from jmi_core.roles import is_target_role
-from jmi_core.schema import JobSource
+from jmi_core.schema import BoardRead, JobSource
 from jmi_scrapers.base import BaseScraper, parse_iso_dt
 from jmi_scrapers.places import country_of
 
@@ -73,6 +74,10 @@ class Employer:
     ats: str
     board: str  # the company's name in the ATS's public URL
     name: str  # fallback when the board does not name its company
+
+    @property
+    def key(self) -> str:
+        return f"{self.ats}:{self.board}"
 
 
 @dataclass
@@ -145,6 +150,8 @@ class AtsScraper(BaseScraper):
     def __init__(self, *args: Any, employers: tuple[Employer, ...] | None = None, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.employers = load_employers() if employers is None else employers
+        #: The boards that answered, filled in by ``scrape``.
+        self.board_reads: list[BoardRead] = []
         self._gates = {e.ats: threading.Semaphore(PER_HOST) for e in self.employers}
         self._readers: dict[str, Callable[[str], list[Opening]]] = {
             "ashby": self._ashby,
@@ -161,13 +168,16 @@ class AtsScraper(BaseScraper):
     # -- the run ----------------------------------------------------------
     def scrape(self, limit: int) -> Iterator[JobPosting]:
         _ = self.http  # one client, made before the threads need it
+        self.board_reads = []
         failed: list[str] = []
         count = 0
         with ThreadPoolExecutor(WORKERS) as pool:
-            for employer, postings in pool.map(self._read_board, self.employers):
-                if postings is None:
-                    failed.append(f"{employer.ats}:{employer.board}")
+            for employer, result in pool.map(self._read_board, self.employers):
+                if result is None:
+                    failed.append(employer.key)
                     continue
+                read, postings = result
+                self.board_reads.append(read)
                 for posting in postings:
                     if count >= limit:
                         return
@@ -179,18 +189,26 @@ class AtsScraper(BaseScraper):
         if self.employers and len(failed) > len(self.employers) / 2:
             raise RuntimeError(f"{len(failed)} of {len(self.employers)} boards could not be read")
 
-    def _read_board(self, employer: Employer) -> tuple[Employer, list[JobPosting] | None]:
-        """Every role to keep from one board, or None when it could not be read."""
+    def _read_board(
+        self, employer: Employer
+    ) -> tuple[Employer, tuple[BoardRead, list[JobPosting]] | None]:
+        """What one board lists and the roles to keep, or None when it could not be read."""
         try:
             kept: list[JobPosting] = []
+            # Every wanted job on the board, kept or not. A second copy that is
+            # skipped below is still open, and must not look taken down.
+            listed: list[str] = []
             unread = 0
             # A job listed once per site counts once per country: the Berlin and
             # the Amsterdam copy are two roles to whoever filters by country.
             seen: set[tuple[str, str | None]] = set()
             for opening in self._readers[employer.ats](employer.board):
                 site = self._wanted(opening)
-                key = (opening.job_key or opening.id, site[1] if site else None)
-                if site is None or key in seen:
+                if site is None:
+                    continue
+                listed.append(f"{employer.key}:{opening.id}")
+                key = (opening.job_key or opening.id, site[1])
+                if key in seen:
                     continue
                 try:
                     text = opening.description
@@ -203,7 +221,15 @@ class AtsScraper(BaseScraper):
                 kept.append(self._to_posting(employer, opening, site, text))
             if unread and not kept:
                 raise RuntimeError(f"none of {unread} adverts could be read")
-            return employer, kept
+            read = BoardRead(
+                source=self.source,
+                board=employer.key,
+                ingestion_run_id=self.run_id,
+                read_at=datetime.now(UTC),
+                listed_job_ids=tuple(listed),
+                schema_version=SCHEMA_VERSION,
+            )
+            return employer, (read, kept)
         except Exception as exc:  # one board gone must not cost the others
             log.warning(
                 "ats.board.failed", ats=employer.ats, board=employer.board, error=str(exc)[:200]
@@ -226,7 +252,7 @@ class AtsScraper(BaseScraper):
     ) -> JobPosting:
         location, country = site
         return self.build_posting(
-            source_job_id=f"{employer.ats}:{employer.board}:{opening.id}",
+            source_job_id=f"{employer.key}:{opening.id}",
             source_url=opening.url,
             apply_url=opening.apply_url,
             title=opening.title.strip(),

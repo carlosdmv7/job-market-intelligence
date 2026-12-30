@@ -153,3 +153,26 @@ class JobPosting(BaseModel):
             salary_raw=self.salary_raw,
             description_raw=self.description_raw,
         )
+
+
+class BoardRead(BaseModel):
+    """One successful read of one employer's job board.
+
+    A posting's absence says nothing on its own: the board may not have answered.
+    This record is what turns "we no longer see it" into "it was taken down".
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    source: JobSource
+    board: str = Field(..., description="Prefix of source_job_id, e.g. 'ashby:alan'")
+    ingestion_run_id: str | None = None
+    read_at: datetime
+    listed_job_ids: tuple[str, ...] = Field(
+        default=(),
+        description=(
+            "source_job_id of every data role listed in our markets, including the ones not "
+            "stored that day: a second copy of a job, or an advert whose page failed"
+        ),
+    )
+    schema_version: str = Field(..., description="jmi_core.SCHEMA_VERSION at write time")

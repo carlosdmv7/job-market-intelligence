@@ -14,6 +14,7 @@
  enrich, dbt build, record. Deployed to Prefect Cloud (schedule + history), served
  for one pass by an hourly GitHub Actions job (gha_runner.py) — free tier, no pool
    ingest  ──────────────►  raw.raw_job_postings   (append-only event log)
+                             raw.raw_board_read     (which boards answered, and what they listed)
    enrich  ──── LLM ─────►  raw.raw_job_enrichment (1 row per content_hash)
             │        (Gemini free tier: 20 requests/day/model x 10 postings per
             │         request = ~200/day; queue is data roles only, freshest first)
@@ -44,11 +45,13 @@
 |---|---|---|
 | `raw.raw_job_postings` | `JobPosting` | one **observation** of a source posting at one scrape time (append-only) |
 | `raw.raw_job_enrichment` | `JobEnrichment` | one LLM enrichment per **content version** (`content_hash`) |
+| `raw.raw_board_read` | `BoardRead` | one **successful read** of one employer's board (append-only) |
 | `staging.stg_*` | cleaned views | same grain as raw |
 | `staging.int_job_postings_deduplicated` | dedup | one **canonical** posting (cross-source) |
 | `marts.FT_JOB_POSTING` | fact | one canonical posting (current state) + enrichment |
 | `marts.FT_JOB_SNAPSHOT_DAILY` | fact | one source posting per **observed day** |
 | `marts.FT_JOB_SKILL` | fact | one **skill an advert names**, per canonical posting, with its quote ([ADR 0015](adr/0015-skills-are-looked-up-in-the-advert.md)) |
+| `marts.FT_JOB_LIFECYCLE` | fact | one posting on an **employer's own board**: opened, last seen, closed ([ADR 0017](adr/0017-closed-means-the-board-was-read-without-it.md)) |
 | `marts.DT_COMPANY / DT_SOURCE / DT_DATE / DT_SKILL` | dimensions | — |
 
 ## Identity & keys

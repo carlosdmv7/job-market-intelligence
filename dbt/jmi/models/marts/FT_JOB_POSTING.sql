@@ -55,8 +55,11 @@ select
     -- Boards delete filled roles rather than marking them closed, so
     -- "days since we could still see it" is the only liveness signal there is.
     date_diff('day', p.scraped_at, o.corpus_last_seen)              as days_since_seen,
+    -- An employer's own board says it outright: it was read, and the role was gone.
     date_diff('day', p.scraped_at, o.corpus_last_seen)
-        <= {{ var('active_window_days', 7) }}                       as is_active,
+        <= {{ var('active_window_days', 7) }}
+        and not coalesce(lc.is_closed, false)                       as is_active,
+    lc.closed_on,
 
     -- enrichment (normalized)
     e.normalized_role,
@@ -96,5 +99,7 @@ select
     {{ jmi_is_target_role('p.title') }}                            as is_target_role
 from postings p
 cross join observed o
+left join {{ ref('FT_JOB_LIFECYCLE') }} lc
+    on lc.source = p.source and lc.source_job_id = p.source_job_id
 left join enrichment e on p.content_hash = e.content_hash
 left join sponsors s on {{ jmi_normalize_company('p.company_name') }} = s.company_norm
