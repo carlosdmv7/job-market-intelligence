@@ -322,6 +322,33 @@ def test_scrape_survives_a_missing_board_and_respects_the_limit():
     assert len(_scrape(answers, gone, GREENHOUSE, ASHBY, limit=2)[0]) == 2
 
 
+def test_a_read_lists_every_open_role_and_a_failed_board_leaves_none():
+    gone = Employer("greenhouse", "left-greenhouse", "Gone")
+    # Two copies of one job, of which one is stored; both are still open.
+    copies = [_greenhouse(id=1, internal_job_id=7), _greenhouse(id=2, internal_job_id=7)]
+    http = FakeHttp({"/intercom/": {"jobs": copies}, "/wayflyer": {"jobs": []}})
+    scraper = AtsScraper(Settings(), employers=(gone, GREENHOUSE, ASHBY), http=http)
+    assert len(list(scraper.scrape(100))) == 1
+    assert {r.board: r.listed_job_ids for r in scraper.board_reads} == {
+        "greenhouse:intercom": ("greenhouse:intercom:1", "greenhouse:intercom:2"),
+        "ashby:wayflyer": (),
+    }
+
+
+def test_a_board_cut_off_by_the_limit_is_not_a_read():
+    http = FakeHttp({"/intercom/": {"jobs": [_greenhouse(id=i) for i in (1, 2, 3)]}})
+    scraper = AtsScraper(Settings(), employers=(GREENHOUSE,), http=http)
+    assert len(list(scraper.scrape(2))) == 2
+    assert scraper.board_reads == []
+
+
+def test_a_read_and_its_postings_give_a_job_the_same_id():
+    http = FakeHttp({"/intercom/": {"jobs": [_greenhouse(id="7\n")]}})
+    scraper = AtsScraper(Settings(), employers=(GREENHOUSE,), http=http)
+    (posting,) = scraper.scrape(10)
+    assert scraper.board_reads[0].listed_job_ids == (posting.source_job_id,)
+
+
 def test_most_boards_failing_is_an_error_not_a_quiet_day():
     with pytest.raises(RuntimeError, match="2 of 3 boards"):
         _scrape(

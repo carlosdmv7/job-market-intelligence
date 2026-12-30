@@ -56,12 +56,16 @@ def ingest_source(
     try:
         postings = list(scraper.scrape(limit))
         inserted = wh.insert_postings(postings)
+        # After the postings: a read stored without its new roles would say they
+        # were listed on a day that has no row for them.
+        boards = wh.insert_board_reads(getattr(scraper, "board_reads", []))
         log.info(
             "ingest.done",
             source=source,
             country=country,
             scraped=len(postings),
             inserted=inserted,
+            boards=boards,
             run_id=run_id,
         )
         return inserted

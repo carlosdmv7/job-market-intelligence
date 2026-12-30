@@ -46,7 +46,8 @@ models:
         description: >
           Still visible on its source board as of the corpus's newest
           observation. Boards delete filled roles instead of closing them, so
-          this is the only liveness signal available. Not a filter — the app
+          for most sources a week unseen is the only signal. A role on an
+          employer's own board is closed as soon as that board stops listing it. Not a filter — the app
           defaults to active for browsing and uses the full history for trends.
         data_tests: [not_null]
       - name: days_since_seen
@@ -168,6 +169,37 @@ models:
           - accepted_values:
               arguments:
                 values: [required, nice to have, mentioned]
+
+  - name: FT_JOB_LIFECYCLE
+    description: >
+      When each role on an employer's own board opened and closed, one row per
+      posting. Only for boards that are read in full (ADR 0017).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_closed or closed_on is null"
+          config:
+            alias: lifecycle_only_a_closed_role_has_a_closing_date
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "opened_on <= last_seen_on and last_seen_on <= closed_on"
+          config:
+            where: "opened_on is not null and closed_on is not null"
+            alias: lifecycle_dates_are_in_order
+    columns:
+      - name: job_lifecycle_key
+        data_tests: [not_null, unique]
+      - name: opened_on
+        description: The board's own date, or null when it sends none.
+      - name: is_closed
+        description: Its board was read after the last time it listed the role.
+        data_tests: [not_null]
+      - name: closed_on
+        description: >
+          First read of the board without the role. Null while it is open, and
+          when the board went unread for so long that the day is not known.
+      - name: days_open
+        description: From opened_on to closed_on. Null unless both are known.
 
 unit_tests:
   - name: a_skill_is_only_what_the_advert_names

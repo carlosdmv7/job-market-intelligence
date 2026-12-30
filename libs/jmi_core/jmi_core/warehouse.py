@@ -21,7 +21,7 @@ import duckdb
 
 from jmi_core.roles import TARGET_ROLE_PATTERN
 from jmi_core.schema.enrichment import JobEnrichment
-from jmi_core.schema.raw import JobPosting
+from jmi_core.schema.raw import BoardRead, JobPosting
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -181,6 +181,29 @@ class Warehouse:
         with self._transaction():
             self.conn.executemany(
                 f"INSERT INTO raw.raw_job_postings ({cols}) VALUES ({placeholders})", rows
+            )
+        return len(rows)
+
+    def insert_board_reads(self, reads: Sequence[BoardRead]) -> int:
+        """Append the boards that answered to raw.raw_board_read."""
+        if not reads:
+            return 0
+        rows = [
+            [
+                _enum_value(r.source),
+                r.board,
+                r.ingestion_run_id,
+                r.read_at,
+                list(r.listed_job_ids),
+                r.schema_version,
+            ]
+            for r in reads
+        ]
+        with self._transaction():
+            self.conn.executemany(
+                "INSERT INTO raw.raw_board_read (source, board, ingestion_run_id, read_at, "
+                "listed_job_ids, schema_version) VALUES (?, ?, ?, ?, ?, ?)",
+                rows,
             )
         return len(rows)
 

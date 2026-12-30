@@ -23,6 +23,15 @@ sources:
             data_tests: [not_null]
           - name: scraped_at
             data_tests: [not_null]
+      - name: raw_board_read
+        description: >
+          One successful read of one employer's job board, with the data roles it
+          listed. What makes a missing role a closed one (ADR 0017).
+        columns:
+          - name: board
+            data_tests: [not_null]
+          - name: read_at
+            data_tests: [not_null]
       - name: raw_job_enrichment
         description: One LLM enrichment per content_hash.
         columns:

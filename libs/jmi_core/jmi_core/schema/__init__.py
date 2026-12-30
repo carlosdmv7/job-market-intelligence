@@ -11,10 +11,11 @@ from jmi_core.schema.enums import (
     Seniority,
     VisaSponsorshipStatus,
 )
-from jmi_core.schema.raw import JobPosting, compute_content_hash
+from jmi_core.schema.raw import BoardRead, JobPosting, compute_content_hash
 from jmi_core.schema.values import Salary, VisaSponsorship
 
 __all__ = [
+    "BoardRead",
     "EmploymentType",
     "JobEnrichment",
     "JobPosting",

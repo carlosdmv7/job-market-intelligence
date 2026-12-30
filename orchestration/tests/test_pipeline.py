@@ -12,6 +12,7 @@ import pytest
 
 import jmi_core
 from jmi_core.schema import (
+    BoardRead,
     JobEnrichment,
     JobPosting,
     JobSource,
@@ -101,6 +102,25 @@ def test_a_source_read_in_full_sets_its_own_limit(wh):
     assert ingest_source("honeypot", settings=settings, warehouse=wh, scraper=scraper) == 5
     scraper.default_limit = 100
     assert ingest_source("honeypot", settings=settings, warehouse=wh, scraper=scraper) == 8
+
+
+def test_the_boards_that_answered_are_stored_with_what_they_listed(wh):
+    scraper = FakeScraper(1)
+    scraper.board_reads = [
+        BoardRead(
+            source=JobSource.ATS,
+            board=f"ashby:{board}",
+            read_at=datetime.now(UTC),
+            listed_job_ids=ids,
+            schema_version=jmi_core.SCHEMA_VERSION,
+        )
+        for board, ids in (("alan", ("ashby:alan:1", "ashby:alan:2")), ("empty", ()))
+    ]
+    ingest_source("ats", warehouse=wh, scraper=scraper)
+    assert wh.query("SELECT board, listed_job_ids FROM raw.raw_board_read ORDER BY board") == [
+        {"board": "ashby:alan", "listed_job_ids": ["ashby:alan:1", "ashby:alan:2"]},
+        {"board": "ashby:empty", "listed_job_ids": []},
+    ]
 
 
 def test_ingest_respects_limit(wh):
