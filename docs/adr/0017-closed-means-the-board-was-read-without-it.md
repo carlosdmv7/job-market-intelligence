@@ -21,9 +21,10 @@ board, when, and the id of every data role it listed in our markets, including
 those not stored that day. A board that fails leaves no row.
 
 **2. A role is closed when its board was read and did not list it.** The rule is
-in one place, `FT_JOB_LIFECYCLE`, one row per posting on an employer's board.
+in one place, `int_job_lifecycle` (published as `FT_JOB_LIFECYCLE`), one row per posting on an employer's board.
 `FT_JOB_POSTING.is_active` follows it, so a closed role leaves the lists the same
-day. A role that comes back is open again.
+day. A role that comes back is open again. When
+a job has several copies, one that its board took down does not close the others.
 
 **3. A date only when it is known.** `closed_on` is empty when more than three
 days passed between the last read with the role and the first one without it.
@@ -42,6 +43,12 @@ Closing dates start on 30 December 2026. Nothing can be said about earlier ones.
 Any "typical days open" is biased at first: roles that close within the first
 weeks are the short ones, and those still open are not counted. It should not be
 published until the open ones are accounted for (a survival estimate).
+
+A board that stops answering for good never closes anything, so the seven-day
+rule still applies to its roles as a limit.
+
+A copy on another job site can outlive the employer's own by a few days. The role
+stays open until that site drops it too.
 
 A role whose title or place changes until it is no longer a data role in our
 markets counts as closed.

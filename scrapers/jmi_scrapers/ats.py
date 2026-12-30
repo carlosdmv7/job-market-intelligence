@@ -177,12 +177,14 @@ class AtsScraper(BaseScraper):
                     failed.append(employer.key)
                     continue
                 read, postings = result
-                self.board_reads.append(read)
                 for posting in postings:
                     if count >= limit:
                         return
                     count += 1
                     yield posting
+                # Last, so a run cut short by its limit does not say it read a
+                # board whose roles it never handed over.
+                self.board_reads.append(read)
         log.info("ats.scrape.done", count=count, boards=len(self.employers), failed=failed)
         # One employer leaving its ATS is a Tuesday. Most of them failing is us
         # offline or blocked, and must not pass for a day with few openings.

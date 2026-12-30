@@ -193,38 +193,6 @@ models:
         description: From opened_on to closed_on. Null unless both are known.
 
 unit_tests:
-  - name: a_role_closes_only_when_its_board_was_read_without_it
-    model: FT_JOB_LIFECYCLE
-    given:
-      - input: ref('stg_job_postings')
-        rows:
-          - {source: ats, source_job_id: "ashby:acme:gone", content_hash: a, posted_at: 2026-12-01, scraped_at: 2026-12-10 09:00:00}
-          - {source: ats, source_job_id: "ashby:acme:open", content_hash: b, posted_at: 2026-12-01, scraped_at: 2026-12-11 09:00:00}
-          # Listed today, but only as the second copy of another job.
-          - {source: ats, source_job_id: "ashby:acme:copy", content_hash: c, posted_at: 2026-12-01, scraped_at: 2026-12-10 09:00:00}
-          # Another board, which has not answered since.
-          - {source: ats, source_job_id: "lever:quiet:1", content_hash: d, posted_at: 2026-12-01, scraped_at: 2026-12-10 09:00:00}
-          # Gone at some point in a month without reads, and it had no date.
-          - {source: ats, source_job_id: "ashby:acme:old", content_hash: e, posted_at: null, scraped_at: 2026-11-10 09:00:00}
-          # Taken down and put back.
-          - {source: ats, source_job_id: "ashby:acme:back", content_hash: f, posted_at: 2026-12-10, scraped_at: 2026-12-09 09:00:00}
-          - {source: ats, source_job_id: "ashby:acme:back", content_hash: f, posted_at: 2026-12-10, scraped_at: 2026-12-11 09:00:00}
-          # Not a source that is read in full.
-          - {source: adzuna, source_job_id: "1", content_hash: g, posted_at: 2026-12-01, scraped_at: 2026-12-01 09:00:00}
-      - input: source('raw', 'raw_board_read')
-        rows:
-          - {source: ats, board: "ashby:acme", read_at: 2026-12-10 09:00:05, listed_job_ids: ["ashby:acme:gone", "ashby:acme:open", "ashby:acme:copy"]}
-          - {source: ats, board: "ashby:acme", read_at: 2026-12-11 09:00:05, listed_job_ids: ["ashby:acme:open", "ashby:acme:copy", "ashby:acme:back"]}
-          - {source: ats, board: "lever:quiet", read_at: 2026-12-10 09:00:05, listed_job_ids: ["lever:quiet:1"]}
-    expect:
-      rows:
-        - {source_job_id: "ashby:acme:gone", opened_on: 2026-12-01, last_seen_on: 2026-12-10, is_closed: true, closed_on: 2026-12-11, days_open: 10}
-        - {source_job_id: "ashby:acme:open", opened_on: 2026-12-01, last_seen_on: 2026-12-11, is_closed: false, closed_on: null, days_open: null}
-        - {source_job_id: "ashby:acme:copy", opened_on: 2026-12-01, last_seen_on: 2026-12-11, is_closed: false, closed_on: null, days_open: null}
-        - {source_job_id: "lever:quiet:1", opened_on: 2026-12-01, last_seen_on: 2026-12-10, is_closed: false, closed_on: null, days_open: null}
-        - {source_job_id: "ashby:acme:old", opened_on: null, last_seen_on: 2026-11-10, is_closed: true, closed_on: null, days_open: null}
-        - {source_job_id: "ashby:acme:back", opened_on: 2026-12-09, last_seen_on: 2026-12-11, is_closed: false, closed_on: null, days_open: null}
-
   - name: a_skill_is_only_what_the_advert_names
     description: >
       Whole words only, capitals where they matter, and never a name the LLM gave
