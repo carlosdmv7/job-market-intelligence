@@ -260,4 +260,4 @@ def test_english_is_required_only_if_the_advert_names_it(answered, text, kept, e
     e = clf.classify({**POSTING, "detected_language": "sv", "description_raw": text})
     assert (e.working_languages, e.english_sufficient) == (kept, english_enough)
     assert e.requires_local_language is not english_enough
-    assert e.raw_response["required_languages"] == answered
+    assert e.raw_response is not None and e.raw_response["required_languages"] == answered
