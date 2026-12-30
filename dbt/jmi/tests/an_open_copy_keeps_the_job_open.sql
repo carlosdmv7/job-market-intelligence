@@ -6,19 +6,21 @@
 
 with clusters as (
     select
-        {{ jmi_canonical_key('company_name', 'title', 'country_code') }} as canonical_job_id,
-        max(scraped_date) as last_seen_date
+        {{ jmi_canonical_key('p.company_name', 'p.title', 'p.country_code') }} as canonical_job_id,
+        max(cast(greatest(scraped_at, coalesce(l.last_seen_at, scraped_at)) as date)) as last_seen_date
     from (
         select *
         from {{ ref('stg_job_postings') }}
         qualify row_number() over (
             partition by source, source_job_id order by scraped_at desc
         ) = 1
-    )
+    ) p
+    left join {{ ref('int_job_lifecycle') }} l
+        on l.source = p.source and l.source_job_id = p.source_job_id
     group by 1
 )
 
-select d.canonical_job_id, d.scraped_date, c.last_seen_date
+select d.canonical_job_id, d.last_seen_at, c.last_seen_date
 from {{ ref('int_job_postings_deduplicated') }} d
 join clusters c using (canonical_job_id)
-where d.scraped_date <> c.last_seen_date
+where cast(d.last_seen_at as date) <> c.last_seen_date
