@@ -41,7 +41,8 @@ roles are leaving the public marts.
 
 A name in the text is not always a requirement. "We help clients move to Azure"
 counts as Azure, and the table does not yet say whether a skill is required or a
-plus. That needs reading, so it stays with the LLM, in the next prompt version.
+plus. That needs reading, so it stays with the LLM
+([ADR 0016](0016-ask-the-llm-once-and-derive-the-rest.md)).
 
 `technologies` stays until nothing reads it.
 

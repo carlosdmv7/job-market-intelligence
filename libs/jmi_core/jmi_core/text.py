@@ -7,27 +7,25 @@ enrichment never translates; it reads the original text (ES/NL/DE/PT/EN).
 
 from __future__ import annotations
 
+import html
 import re
 import threading
 
-_TAG = re.compile(r"<[^>]+>")
+_TAG = re.compile(r"</?[A-Za-z!][^>]*>")
 _WS = re.compile(r"\s+")
 _LANGDETECT_LOCK = threading.Lock()
 
 
 def strip_html(value: str | None) -> str | None:
-    """Best-effort HTML-to-text for descriptions that arrive as markup."""
+    """Best-effort HTML-to-text for descriptions that arrive as markup.
+
+    Unescaped first, and twice, because some boards escape their markup: left for
+    later, the tags survive as text and use up the length the LLM is sent. dbt's
+    ``int_job_texts`` does the same.
+    """
     if not value:
         return value
-    text = _TAG.sub(" ", value)
-    text = (
-        text.replace("&nbsp;", " ")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&#39;", "'")
-        .replace("&quot;", '"')
-    )
+    text = _TAG.sub(" ", html.unescape(html.unescape(value)))
     return _WS.sub(" ", text).strip()
 
 
