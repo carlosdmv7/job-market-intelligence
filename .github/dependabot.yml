@@ -10,3 +10,13 @@ updates:
       interval: monthly
     commit-message:
       prefix: "chore(ci)"
+  # One pull request a month for the website, not one per package.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    groups:
+      web:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(web)"

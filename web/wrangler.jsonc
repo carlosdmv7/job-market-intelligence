@@ -1,0 +1,6 @@
+{
+  // Only files: no Worker script, so there is no code to run and no request to count.
+  "name": "job-market-intelligence",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" }
+}

@@ -41,7 +41,9 @@ jobs:
       # The [theme] tables of .streamlit/config.toml are generated from the
       # shared brand package; fails on a hand edit or an un-synced brand bump.
       - name: Brand theme in sync
-        run: uv run brand sync streamlit --font-prefix "Twemoji Country Flags" --check
+        run: |
+          uv run brand sync streamlit --font-prefix "Twemoji Country Flags" --check
+          uv run brand sync css web/app/globals.css --check
 
       - name: mypy
         run: uv run mypy libs scrapers enrichment orchestration app evals
@@ -134,3 +136,31 @@ jobs:
           name: dbt-run-results
           path: dbt/jmi/target/run_results.json
           if-no-files-found: ignore
+
+  web:
+    name: Website (build, unit and browser tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      # Invented roles, so a pull request needs no warehouse and no secret.
+      - name: Write the test data
+        run: node e2e/fixture.mjs
+
+      - run: npm test
+      - run: npm run build
+      - run: npm run typecheck
+
+      - name: Browser tests (phone and desktop)
+        run: npx playwright install --with-deps chromium && npm run e2e
