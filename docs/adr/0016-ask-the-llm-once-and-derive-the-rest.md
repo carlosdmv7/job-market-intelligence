@@ -25,6 +25,10 @@ only reading can answer: is a skill required, or a plus?
 requires. Whether a local language is needed and whether English is enough are
 worked out from that list in code, so they cannot contradict each other.
 
+**1a. English is required only if the advert names it.** In an advert in another
+language, an English that the text never mentions is dropped in code. The stored
+reply keeps what the model said.
+
 **2. Skills in two lists, required and nice to have.** `FT_JOB_SKILL.need` says
 which. A skill the advert names and the model lists in neither is `mentioned`. An
 advert that was not read with this prompt has no value: not yet classified.
@@ -47,10 +51,15 @@ Thirty real adverts, read by both versions on 29 December 2026: contradictions
 went from 2 to 0. "English is enough" went from 3 to 0 of 7 Dutch adverts, and
 from 4 to 1 of 8 German ones, and that one does ask for English and call German a
 plus. In Swedish it stayed at 3 of 7. Those three never say that English alone is
-enough, so the rule about the advert's own language was made stricter afterwards.
-**That last change has not been measured yet**: the day's quota was spent.
+enough, so the rule about the advert's own language was made stricter.
 
-Thirty adverts show that the contradiction is gone. They are not an accuracy
+Measured on 30 December on 38 adverts (Swedish, Dutch, German, Spanish): 36
+answers include the advert's own language. The other two are adverts that ask for
+fluent English and name no other language. The same check found the opposite
+error: 11 answers required English where the advert never mentions it. Whether a
+text names English can be looked up, so the classifier now drops it (point 1a).
+
+These adverts show that the contradiction is gone. They are not an accuracy
 figure, and none is claimed.
 
 ## Consequences
