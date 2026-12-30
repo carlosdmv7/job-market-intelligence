@@ -58,6 +58,14 @@ TITLES = [
     "Sr. Key Account Executive (Bi-lingual) German, or Italian or Spanish Speakers",
     "Bi lingual Customer Success Manager",
     "Bi-lingual Data Analyst (German)",  # kept: still a data role
+    # A building, a law and piecework, none of them a data role.
+    "Data Centre Technician - Alava, Spain",
+    "Senior Design Engineer, AEC (Data Centers)",
+    "Data-Center Shift Engineer",
+    "Head of Data Protection",
+    "Data Privacy Compliance Specialist",
+    "Data Annotation Contributor - EEA Based",
+    "Data Engineer, Data Centers",  # kept
 ]
 
 
@@ -78,3 +86,17 @@ def test_sql_macro_and_python_matcher_agree(title):
     conn = duckdb.connect()
     sql_says = conn.execute(f"select {_sql_expression()}", [title]).fetchone()[0]
     assert bool(sql_says) is is_target_role(title), title
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Data Centre Technician", False),
+        ("Technical Program Manager, Data Centers", False),
+        ("Data Protection and Compliance Consultant (m/f/d)", False),
+        ("Data Engineer, Data Centers", True),
+        ("Data Centric Engineer", True),
+    ],
+)
+def test_a_phrase_that_only_holds_the_word_data_is_not_a_data_role(title, expected):
+    assert is_target_role(title) is expected
