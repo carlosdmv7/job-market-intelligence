@@ -130,6 +130,15 @@ def test_enrichment_upsert_is_idempotent(wh):
     assert wh.query("SELECT count(*) AS n FROM raw.raw_job_enrichment")[0]["n"] == 1
 
 
+def test_a_private_source_waits_for_the_ones_we_may_publish(wh):
+    private = _posting("a").model_copy(update={"source": JobSource.ADZUNA})
+    public = _posting("b")
+    private = private.model_copy(update={"scraped_at": public.scraped_at + timedelta(hours=1)})
+    wh.insert_postings([private, public])
+    queue = [p["source_job_id"] for p in wh.fetch_postings_needing_enrichment()]
+    assert queue == [public.source_job_id, private.source_job_id]
+
+
 def test_open_roles_read_with_an_older_prompt_are_read_again(wh):
     def read(p):
         return JobEnrichment(

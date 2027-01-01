@@ -21,6 +21,7 @@ import duckdb
 
 from jmi_core.roles import MISLEADING_PATTERN, TARGET_ROLE_PATTERN
 from jmi_core.schema.enrichment import JobEnrichment
+from jmi_core.schema.enums import PRIVATE_SOURCES
 from jmi_core.schema.raw import BoardRead, JobPosting
 
 if TYPE_CHECKING:
@@ -239,9 +240,12 @@ class Warehouse:
           so without this the quota goes to Steuerberater and hotel managers and
           the stack-overlap ranking stays empty. Same pattern as the scrapers
           and the ``jmi_is_target_role`` dbt macro, from one definition.
-        * **Open roles first, unread before read, then the freshest.** An earlier version ordered NL rows first,
-          because the visa signal was the product. It isn't, and enriching a
-          posting that left the board weeks ago buys nothing.
+        * **Open roles first, then the ones we may publish, unread before read,
+          then the freshest.** A private source with new roles every day would
+          otherwise keep the public site waiting for its answers. An earlier
+          version ordered NL rows first, because the visa signal was the
+          product. It isn't, and enriching a posting that left the board weeks
+          ago buys nothing.
         """
         sql = """
         WITH latest AS (
@@ -260,11 +264,11 @@ class Warehouse:
         LEFT JOIN raw.raw_job_enrichment e USING (content_hash)
         WHERE (e.content_hash IS NULL OR (l.is_open AND e.prompt_version <> ?))
           AND regexp_matches(regexp_replace(COALESCE(l.title, ''), ?, ' ', 'gi'), ?, 'i')
-        ORDER BY l.is_open DESC, e.content_hash IS NULL DESC, l.scraped_at DESC
+        ORDER BY l.is_open DESC, list_contains(?, l.source), e.content_hash IS NULL DESC, l.scraped_at DESC
         LIMIT ?
         """
         titles = [MISLEADING_PATTERN.pattern, TARGET_ROLE_PATTERN.pattern]
-        return self.query(sql, [prompt_version, *titles, limit])
+        return self.query(sql, [prompt_version, *titles, sorted(PRIVATE_SOURCES), limit])
 
     def query(self, sql: str, params: Sequence[Any] | None = None) -> list[dict[str, Any]]:
         """Run a query and return rows as dicts."""
