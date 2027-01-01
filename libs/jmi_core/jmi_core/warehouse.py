@@ -21,7 +21,7 @@ import duckdb
 
 from jmi_core.roles import MISLEADING_PATTERN, TARGET_ROLE_PATTERN
 from jmi_core.schema.enrichment import JobEnrichment
-from jmi_core.schema.enums import PRIVATE_SOURCES
+from jmi_core.schema.enums import PUBLIC_SOURCES
 from jmi_core.schema.raw import BoardRead, JobPosting
 
 if TYPE_CHECKING:
@@ -264,11 +264,11 @@ class Warehouse:
         LEFT JOIN raw.raw_job_enrichment e USING (content_hash)
         WHERE (e.content_hash IS NULL OR (l.is_open AND e.prompt_version <> ?))
           AND regexp_matches(regexp_replace(COALESCE(l.title, ''), ?, ' ', 'gi'), ?, 'i')
-        ORDER BY l.is_open DESC, list_contains(?, l.source), e.content_hash IS NULL DESC, l.scraped_at DESC
+        ORDER BY l.is_open DESC, list_contains(?, l.source) DESC, e.content_hash IS NULL DESC, l.scraped_at DESC
         LIMIT ?
         """
         titles = [MISLEADING_PATTERN.pattern, TARGET_ROLE_PATTERN.pattern]
-        return self.query(sql, [prompt_version, *titles, sorted(PRIVATE_SOURCES), limit])
+        return self.query(sql, [prompt_version, *titles, list(PUBLIC_SOURCES), limit])
 
     def query(self, sql: str, params: Sequence[Any] | None = None) -> list[dict[str, Any]]:
         """Run a query and return rows as dicts."""

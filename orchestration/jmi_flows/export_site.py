@@ -23,14 +23,12 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from jmi_core.schema import PUBLIC_SOURCES
 from jmi_core.settings import get_settings
 from jmi_core.warehouse import Warehouse
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = _REPO_ROOT / "web" / "public" / "data"
-
-#: The sources whose terms let us show their roles, with a link back.
-PUBLIC_SOURCES = ("ats", "jobtech", "arbeitnow", "remotive", "remoteok")
 
 #: The site is about jobs in Europe. A role with no country is open to all of it, or
 #: remote; one that names a country elsewhere is not for its readers.
@@ -237,7 +235,9 @@ def _meta(wh: Warehouse, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "last_seen": max(_tidy(r["last_seen_on"]) for r in rows),
         "roles": len(rows),
         "read": sum(bool(r["is_read"]) for r in rows),
-        "by_source": {s: n for s in PUBLIC_SOURCES if (n := sum(r["source"] == s for r in rows))},
+        "by_source": {
+            s.value: n for s in PUBLIC_SOURCES if (n := sum(r["source"] == s for r in rows))
+        },
         "boards": {"listed": boards[0]["listed"], "answered": answered[0]["answered"]},
         "checks": {"passed": run[0]["tests_passed"], "total": run[0]["tests_total"]}
         if run

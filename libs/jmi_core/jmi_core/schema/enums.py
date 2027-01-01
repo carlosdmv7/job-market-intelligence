@@ -39,8 +39,15 @@ class JobSource(StrEnum):
     ITJOBS = "itjobs"
 
 
-#: Sources we may read for a personal job search but not publish.
-PRIVATE_SOURCES: frozenset[JobSource] = frozenset({JobSource.ADZUNA})
+#: The sources whose terms let us show their roles, with a link back. A new one is
+#: private until it is added here.
+PUBLIC_SOURCES: tuple[JobSource, ...] = (
+    JobSource.ATS,
+    JobSource.JOBTECH,
+    JobSource.ARBEITNOW,
+    JobSource.REMOTIVE,
+    JobSource.REMOTEOK,
+)
 
 
 # ---------------------------------------------------------------------------

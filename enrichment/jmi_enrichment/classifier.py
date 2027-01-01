@@ -109,20 +109,20 @@ class JobClassifier:
             system=SYSTEM_PROMPT, user=user, schema=LLMBatchClassification
         )
 
-        enrichments: list[JobEnrichment] = []
-        seen: set[int] = set()
+        answers: dict[int, LLMJobClassification] = {}
         for item in batch.results:
-            if item.index > len(postings) or item.index in seen:
+            if item.index > len(postings) or item.index in answers:
                 log.warning("enrich.batch.bad_index", index=item.index, requested=len(postings))
                 continue
-            seen.add(item.index)
-            enrichments.append(
-                self._to_enrichment(
-                    postings[item.index - 1],
-                    item.classification,
-                    _share_usage(usage, len(batch.results)),
-                )
-            )
+            answers[item.index] = item.classification
+        if not answers:
+            # A failure, so the circuit breaker counts it like any other.
+            raise ClassificationError("the response answers for none of the postings")
+        share = _share_usage(usage, len(answers))
+        enrichments = [
+            self._to_enrichment(postings[index - 1], answer, share)
+            for index, answer in answers.items()
+        ]
         if len(enrichments) < len(postings):
             log.warning(
                 "enrich.batch.partial",

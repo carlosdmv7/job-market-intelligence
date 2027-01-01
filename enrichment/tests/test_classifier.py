@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from pydantic import ValidationError
 
@@ -9,7 +11,7 @@ from jmi_core.schema import RemotePolicy, Seniority, VisaSponsorship, VisaSponso
 from jmi_core.settings import Settings
 from jmi_enrichment.classifier import JobClassifier
 from jmi_enrichment.models import LLMBatchClassification, LLMJobClassification
-from jmi_enrichment.providers import ClassificationError, LLMUsage
+from jmi_enrichment.providers import ClassificationError, LLMUsage, _validate
 
 POSTING = {
     "content_hash": "abc123",
@@ -194,6 +196,29 @@ def test_a_batch_with_no_valid_answer_is_a_failure():
         item["classification"]["seniority"] = "wizard"
     with pytest.raises(ValidationError, match="none of the 2 answers"):
         LLMBatchClassification.model_validate(payload)
+
+
+@pytest.mark.parametrize("payload", [{}, {"results": []}, _batch(99)])
+def test_a_response_that_answers_for_nobody_opens_the_circuit(payload):
+    provider = FakeBatchProvider(payload)
+    clf = JobClassifier(Settings(enrichment_postings_per_request=2), provider=provider)
+
+    assert list(clf.classify_many(_posting(n) for n in range(1, 41))) == []
+    assert len(provider.calls) == clf.MAX_CONSECUTIVE_FAILURES
+
+
+def test_discarded_answers_do_not_take_a_share_of_the_usage():
+    clf = JobClassifier(Settings(), provider=FakeBatchProvider(_batch(1, 1, 9)))
+    (only,) = clf.classify_batch([_posting(1), _posting(2)])
+    assert only.input_tokens == 3000
+
+
+def test_a_real_response_text_keeps_its_valid_answers():
+    payload = _batch(1, 2)
+    payload["results"][0]["classification"]["seniority"] = "wizard"
+    payload["results"].append(None)
+    batch = _validate(LLMBatchClassification, json.dumps(payload) + "\n]}]}")
+    assert [item.index for item in batch.results] == [2]
 
 
 def test_staff_is_the_principal_level():
