@@ -39,6 +39,17 @@ class JobSource(StrEnum):
     ITJOBS = "itjobs"
 
 
+#: The sources whose terms let us show their roles, with a link back. A new one is
+#: private until it is added here.
+PUBLIC_SOURCES: tuple[JobSource, ...] = (
+    JobSource.ATS,
+    JobSource.JOBTECH,
+    JobSource.ARBEITNOW,
+    JobSource.REMOTIVE,
+    JobSource.REMOTEOK,
+)
+
+
 # ---------------------------------------------------------------------------
 # Enrichment vocabularies (LLM output). Keep these tight and stable: the
 # enrichment prompt enumerates exactly these values, and changing a member is a

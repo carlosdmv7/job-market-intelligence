@@ -130,6 +130,36 @@ def test_enrichment_upsert_is_idempotent(wh):
     assert wh.query("SELECT count(*) AS n FROM raw.raw_job_enrichment")[0]["n"] == 1
 
 
+def test_what_the_public_site_needs_is_read_first(wh):
+    now = datetime(2026, 6, 26, 8, 0, tzinfo=UTC)
+
+    def add(name, source, scraped_at=now):
+        p = _posting(name).model_copy(update={"source": source, "scraped_at": scraped_at})
+        wh.insert_postings([p])
+        return p
+
+    add("closed", JobSource.ATS, now - timedelta(days=30))
+    add("private", JobSource.ADZUNA, now + timedelta(hours=1))
+    old = add("old prompt", JobSource.ATS)
+    add("unread", JobSource.ATS)
+    wh.upsert_enrichments(
+        [
+            JobEnrichment(
+                content_hash=old.content_hash,
+                source=old.source,
+                source_job_id=old.source_job_id,
+                enriched_at=now,
+                model="m",
+                prompt_version="enrich/v2",
+                schema_version=jmi_core.SCHEMA_VERSION,
+                visa=VisaSponsorship(status=VisaSponsorshipStatus.UNCLEAR, confidence=0.2),
+            )
+        ]
+    )
+    rows = wh.fetch_postings_needing_enrichment(prompt_version="enrich/v3")
+    assert [r["source_job_id"] for r in rows] == ["unread", "old prompt", "private", "closed"]
+
+
 def test_open_roles_read_with_an_older_prompt_are_read_again(wh):
     def read(p):
         return JobEnrichment(

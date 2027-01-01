@@ -11,14 +11,24 @@ warehouse, and the marts all speak the same vocabulary.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
+from jmi_core.logging import get_logger
 from jmi_core.schema import (
     EmploymentType,
     RemotePolicy,
     Seniority,
     VisaSponsorship,
 )
+
+log = get_logger(__name__)
 
 
 class LLMJobClassification(BaseModel):
@@ -68,6 +78,14 @@ class LLMJobClassification(BaseModel):
     def _null_is_none(cls, value: object) -> object:
         """A null list is an empty one. Rejecting it would cost all ten postings."""
         return [] if value is None else value
+
+    @field_validator("seniority", mode="before")
+    @classmethod
+    def _staff_is_principal(cls, value: object) -> object:
+        """The model copies "staff" from the title. Ours is one level for both."""
+        if isinstance(value, str) and value.strip().lower() == "staff":
+            return Seniority.PRINCIPAL
+        return value
 
     @field_validator("required_languages")
     @classmethod
@@ -126,3 +144,26 @@ class LLMBatchClassification(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     results: list[LLMBatchItem] = Field(default_factory=list)
+
+    @field_validator("results", mode="before")
+    @classmethod
+    def _keep_the_valid_ones(cls, value: object) -> object:
+        """One answer outside the contract costs its own posting, not all ten.
+
+        Its posting stays pending, as if the model had left it out. If no answer
+        is valid the response is a failure, so the circuit breaker still counts it.
+        """
+        if not isinstance(value, list) or not value:
+            return value
+        kept: list[LLMBatchItem] = []
+        for item in value:
+            try:
+                kept.append(LLMBatchItem.model_validate(item))
+            except ValidationError as exc:
+                error = exc
+                where = [(".".join(map(str, e["loc"])), e["msg"]) for e in exc.errors()]
+                index = item.get("index") if isinstance(item, dict) else None
+                log.warning("enrich.batch.invalid_item", index=index, errors=where)
+        if not kept:
+            raise ValueError(f"none of the {len(value)} answers is valid, the last one: {error}")
+        return kept
