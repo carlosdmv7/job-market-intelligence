@@ -13,6 +13,7 @@ client-side (lenient extraction); Anthropic uses native structured outputs.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
@@ -80,7 +81,12 @@ def extract_json(text: str) -> str:
     start, end = t.find("{"), t.rfind("}")
     if start == -1 or end == -1 or end < start:
         raise ClassificationError("no JSON object found in model response")
-    return t[start : end + 1]
+    try:
+        # The first complete object: the model sometimes closes its brackets twice.
+        _, stop = json.JSONDecoder().raw_decode(t, start)
+    except json.JSONDecodeError:
+        return t[start : end + 1]
+    return t[start:stop]
 
 
 def _validate(schema: type[T], text: str) -> T:

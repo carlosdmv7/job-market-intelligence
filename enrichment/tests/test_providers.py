@@ -46,6 +46,7 @@ def test_extract_json_plain_and_fenced():
     assert extract_json('{"a": 1}') == '{"a": 1}'
     assert extract_json('```json\n{"a": 1}\n```') == '{"a": 1}'
     assert extract_json('Here you go: {"a": 1} done') == '{"a": 1}'
+    assert extract_json('{"a": [{"b": 1}]}\n]}]}') == '{"a": [{"b": 1}]}'
     with pytest.raises(ClassificationError):
         extract_json("no json here")
 
