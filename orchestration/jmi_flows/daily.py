@@ -74,6 +74,19 @@ def prepare_warehouse() -> None:
         wh.init_schema()
 
 
+def validate_sources(sources: list[str] | None) -> None:
+    """Reject unknown names before starting any work. An empty filter runs all sources."""
+    if not sources:
+        return
+    valid = {name for name, _ in SOURCES}
+    unknown = set(sources) - valid
+    if unknown:
+        raise ValueError(
+            f"Unknown daily sources: {', '.join(sorted(unknown))}. "
+            f"Valid sources: {', '.join(sorted(valid))}"
+        )
+
+
 def source_label(source: str, country: str | None) -> str:
     return f"{source}-{country}" if country else source
 
@@ -132,6 +145,7 @@ def daily(
     ``enrich_postings`` and ``build`` switch off the LLM pass and dbt — for a
     manual run that must not spend the day's quota or touch the marts.
     """
+    validate_sources(sources)
     settings = get_settings()
     configure_logging(level=settings.log_level, json=settings.log_json)
     logger = get_run_logger()
@@ -177,6 +191,11 @@ def main() -> None:
     parser.add_argument("--no-enrich", action="store_true")
     parser.add_argument("--no-build", action="store_true")
     args = parser.parse_args()
+    # Fail locally before Prefect creates a flow run.
+    try:
+        validate_sources(args.sources)
+    except ValueError as exc:
+        parser.error(str(exc))
     daily(sources=args.sources, enrich_postings=not args.no_enrich, build=not args.no_build)
 
 
